@@ -1,11 +1,21 @@
+
 package com.example;
 
 // Similar to this you can implement loader-specific functionality
-// in a way that works on either mod loader.
+// in a way that works on any supported mod loader.
 public sealed interface ModLoaderAccess {
-    ModLoaderAccess INSTANCE =
-        /*? if fabric{*/new FabricLoaderAccess();
-        /*?} elif neoforge *///new NeoForgeLoaderAccess();
+
+    //? if fabric {
+    ModLoaderAccess INSTANCE = new FabricLoaderAccess();
+    //?}
+
+    //? if neoforge {
+    /*ModLoaderAccess INSTANCE = new NeoForgeLoaderAccess();
+    *///?}
+
+    //? if forge {
+    /*ModLoaderAccess INSTANCE = new ForgeLoaderAccess();
+    *///?}
 
     boolean isClient();
     boolean isServer();
@@ -31,7 +41,9 @@ public sealed interface ModLoaderAccess {
             return loader.isModLoaded(id);
         }
     }
-    //?} elif neoforge {
+    //?}
+
+    //? if neoforge {
     /*final class NeoForgeLoaderAccess implements ModLoaderAccess {
         private net.neoforged.api.distmarker.Dist dist =
             /^? if >=1.21.9 {^/net.neoforged.fml.loading.FMLEnvironment.getDist();
@@ -53,6 +65,26 @@ public sealed interface ModLoaderAccess {
         @Override
         public boolean isModLoaded(String id) {
             return mods.getModFileById(id) != null;
+        }
+    }
+    *///?}
+
+    //? if forge {
+    /*final class ForgeLoaderAccess implements ModLoaderAccess {
+
+        @Override
+        public boolean isClient() {
+            return net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient();
+        }
+
+        @Override
+        public boolean isServer() {
+            return net.minecraftforge.fml.loading.FMLEnvironment.dist.isDedicatedServer();
+        }
+
+        @Override
+        public boolean isModLoaded(String id) {
+            return net.minecraftforge.fml.ModList.get().isLoaded(id);
         }
     }
     *///?}
