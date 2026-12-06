@@ -2,6 +2,7 @@ package com.example;
 
 //? if fabric {
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 
 import static com.example.TemplateModCommon.*;
 
@@ -17,8 +18,16 @@ public class TemplateModFabric implements ModInitializer {
         //? if !release
         LOGGER.warn("I'm still a template!");
 
-        //? if fapi: <0.100
-        //LOGGER.info("Fabric API is old on this version");
+        //? if fapi: <0.100 {
+        /*LOGGER.info("Fabric API is old on this version");
+        *///?}
+
+        // Test access widening
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            LOGGER.info(
+                "Class Tweaker test: tickCount = {}", server.tickCount
+            );
+        });
     }
 }
 //?}

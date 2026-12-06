@@ -1,1 +1,4 @@
 classTweaker v2 official
+
+# Example access widening
+accessible field net/minecraft/server/MinecraftServer tickCount I
