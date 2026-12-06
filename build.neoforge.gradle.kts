@@ -42,13 +42,17 @@ neoForge {
     }
 
     runs {
+        configureEach {
+            gameDirectory = rootProject.file(
+                "run/${sc.current.project}/${name}"
+            )
+        }
+
         register("client") {
-            gameDirectory = file("../../run/")
             client()
         }
 
         register("server") {
-            gameDirectory = file("../../run/")
             server()
         }
     }

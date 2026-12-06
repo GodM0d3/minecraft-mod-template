@@ -64,8 +64,8 @@ loom {
     runConfigs.all {
         preferGradleTask = true
         generateRunConfig = true
-        runDirectory = rootProject.file("run") // Shares the run directory between versions
-        jvmArguments.add("-Dmixin.debug.export=true") // Exports transformed classes for debugging
+        runDirectory = rootProject.file("run/${sc.current.project}/${name}")
+        jvmArguments.add("-Dmixin.debug.export=true")
     }
 }
 

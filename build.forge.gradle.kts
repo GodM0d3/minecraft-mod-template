@@ -23,10 +23,11 @@ minecraft {
 
     runs {
         configureEach {
-            workingDir.convention(
-                layout.projectDirectory.dir("run")
+            workingDir.set(
+                rootProject.layout.projectDirectory.dir(
+                    "run/${sc.current.project}/${name}"
+                )
             )
-            args("--mixin.config=template.mixins.json")
         }
 
         register("client") {}
