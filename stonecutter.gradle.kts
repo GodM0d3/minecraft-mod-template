@@ -29,3 +29,37 @@ stonecutter parameters {
         }
     }
 }
+
+subprojects {
+    val centralEula = rootProject.file("run/eula.txt")
+    val serverEula = rootProject.file("run/${name}/server/eula.txt")
+
+    tasks.matching { it.name == "runServer" }.configureEach {
+        doFirst {
+            // Create the central EULA if missing
+            if (!centralEula.exists()) {
+                centralEula.parentFile.mkdirs()
+                centralEula.writeText(
+                    "# https://aka.ms/MinecraftEULA\n" +
+                    "eula=false\n"
+                )
+            }
+
+            // Check EULA acceptance
+            val properties = java.util.Properties()
+            centralEula.inputStream().use { properties.load(it) }
+
+            if (!properties.getProperty("eula", "false").equals("true", ignoreCase = true)) {
+                throw GradleException(
+                    "Minecraft EULA not accepted. " +
+                    "Read https://aka.ms/MinecraftEULA " +
+                    "and edit $centralEula if you agree."
+                )
+            }
+
+            // Copy the central EULA to the server directory
+            serverEula.parentFile.mkdirs()
+            centralEula.copyTo(serverEula, overwrite = true)
+        }
+    }
+}
