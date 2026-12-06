@@ -15,13 +15,15 @@ public class TemplateModForge {
         //? if !release
         LOGGER.warn("I'm still a template!");
 
-        // Test access transformation
-        MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
-            LOGGER.info(
-                "Access Transformer test: tickCount = {}",
-                event.getServer().tickCount
-            );
-        });
+        /^? if >=1.21.6 {^/ServerStartedEvent.BUS.addListener(this::onServerStarted);
+        /^?} else^///MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        LOGGER.info(
+            "Access Transformer test: tickCount = {}",
+            event.getServer().tickCount
+        );
     }
 }
 *///?}

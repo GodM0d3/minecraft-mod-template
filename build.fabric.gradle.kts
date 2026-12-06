@@ -118,7 +118,8 @@ tasks {
             "META-INF/forge.mods.toml",
             "META-INF/neoforge.accesstransformer.cfg",
             "META-INF/forge.accesstransformer.cfg",
-            "pack.mcmeta"
+            "pack.legacy.mcmeta",
+            "pack.modern.mcmeta"
         )
     }
 

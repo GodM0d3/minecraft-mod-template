@@ -121,7 +121,8 @@ tasks {
             "META-INF/forge.accesstransformer.cfg",
             "*.ct",
             "*.classtweaker",
-            "pack.mcmeta"
+            "pack.legacy.mcmeta",
+            "pack.modern.mcmeta"
         )
     }
 

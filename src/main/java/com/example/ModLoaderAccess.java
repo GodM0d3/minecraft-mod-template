@@ -84,7 +84,8 @@ public sealed interface ModLoaderAccess {
 
         @Override
         public boolean isModLoaded(String id) {
-            return net.minecraftforge.fml.ModList.get().isLoaded(id);
+            /^? if >=26.1 {^/return net.minecraftforge.fml.ModList.isLoaded(id);
+            /^?} else^///return net.minecraftforge.fml.ModList.get().isLoaded(id);
         }
     }
     *///?}
