@@ -35,6 +35,13 @@ dependencies {
 neoForge {
     version = sc.properties["deps.neo_loader"]
 
+    accessTransformers.from(
+        sc.process(
+            rootProject.file("src/main/resources/META-INF/neoforge.accesstransformer.cfg"),
+            "build/processed-at.cfg"
+        )
+    )
+
     mods {
         register("template") {
             sourceSet(sourceSets.main.get())
@@ -88,6 +95,10 @@ tasks {
         }
 
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
+        
+        filesMatching("META-INF/neoforge.accesstransformer.cfg") {
+            name = "accesstransformer.cfg"
+        }
 
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
                 filesMatching("*.mixins.json") {
@@ -106,9 +117,10 @@ tasks {
         }
         exclude(
             "fabric.mod.json",
+            "META-INF/forge.mods.toml",
+            "META-INF/forge.accesstransformer.cfg",
             "*.ct",
             "*.classtweaker",
-            "META-INF/forge.mods.toml",
             "pack.mcmeta"
         )
     }

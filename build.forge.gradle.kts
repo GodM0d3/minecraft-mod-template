@@ -20,7 +20,12 @@ minecraft {
     if (sc.current.parsed < "26.1") {
         mappings("official", sc.current.version)
     }
-
+    accessTransformers = files(
+        sc.process(
+            rootProject.file("src/main/resources/META-INF/forge.accesstransformer.cfg"),
+            "build/processed-at.cfg"
+        )
+    )
     runs {
         configureEach {
             workingDir.set(
@@ -91,7 +96,9 @@ processResources {
         expand(props)
         name = "mods.toml"
     }
-
+    filesMatching("META-INF/forge.accesstransformer.cfg") {
+        name = "accesstransformer.cfg"
+    }
     val mixinJava = "JAVA_${requiredJava.majorVersion}"
 
     val mixinRefmap = if (sc.current.parsed < "1.20.5") {
@@ -122,6 +129,7 @@ processResources {
     exclude(
         "fabric.mod.json",
         "META-INF/neoforge.mods.toml",
+        "META-INF/neoforge.accesstransformer.cfg",
         "*.ct",
         "*.classtweaker"
     )

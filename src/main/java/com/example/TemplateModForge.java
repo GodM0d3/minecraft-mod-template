@@ -2,6 +2,8 @@ package com.example;
 
 //? if forge {
 /*import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.server.ServerStartedEvent;
 
 import static com.example.TemplateModCommon.*;
 
@@ -12,6 +14,14 @@ public class TemplateModForge {
 
         //? if !release
         LOGGER.warn("I'm still a template!");
+
+        // Test access transformation
+        MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
+            LOGGER.info(
+                "Access Transformer test: tickCount = {}",
+                event.getServer().tickCount
+            );
+        });
     }
 }
 *///?}

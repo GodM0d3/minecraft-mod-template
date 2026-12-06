@@ -116,6 +116,8 @@ tasks {
         exclude(
             "META-INF/neoforge.mods.toml",
             "META-INF/forge.mods.toml",
+            "META-INF/neoforge.accesstransformer.cfg",
+            "META-INF/forge.accesstransformer.cfg",
             "pack.mcmeta"
         )
     }
