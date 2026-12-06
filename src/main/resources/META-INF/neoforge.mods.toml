@@ -10,7 +10,7 @@ version = "${version}"
 authors = "Me!"
 description = "This is an example description! Tell everyone what your mod is about!"
 
-logoFile = "assets/template/icon.png"
+${icon_property} = "assets/template/icon.png"
 #displayURL = "..."
 #issueTrackerUrl = "..."
 

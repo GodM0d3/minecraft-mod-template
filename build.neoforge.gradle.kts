@@ -77,6 +77,10 @@ tasks {
             register("name", sc.properties["mod.name"])
             register("version", sc.properties["mod.version"])
             register("minecraft", sc.properties["mod.mc_compat"])
+            register(
+                "icon_property",
+                if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
+            )
         }
 
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
