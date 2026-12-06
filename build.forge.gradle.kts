@@ -66,30 +66,49 @@ java {
 }
 
 tasks {
-    processResources {
-        val props = mapOf(
-            "id" to sc.properties["mod.id"],
-            "name" to sc.properties["mod.name"],
-            "version" to sc.properties["mod.version"],
-            "minecraft" to sc.properties["mod.mc_compat"]
-        )
 
-        inputs.properties(props)
+processResources {
+    fun MutableMap<String, String>.register(key: String, value: String) {
+        inputs.property(key, value)
+        set(key, value)
+    }
 
-        filesMatching("META-INF/mods.toml") {
-            expand(props)
-        }
+    val props = buildMap {
+        register("id", sc.properties["mod.id"])
+        register("name", sc.properties["mod.name"])
+        register("version", sc.properties["mod.version"])
+        register("minecraft", sc.properties["mod.mc_compat"])
+        register("loader", sc.properties["mod.loader_compat"])
+    }
 
-        filesMatching("*.mixins.json") {
-            expand("java" to "JAVA_${requiredJava.majorVersion}")
-        }
+    filesMatching("META-INF/forge.mods.toml") {
+        expand(props)
+        name = "mods.toml"
+    }
 
-        exclude(
-            "fabric.mod.json",
-            "META-INF/neoforge.mods.toml",
-            "*.ct"
+    val mixinJava = "JAVA_${requiredJava.majorVersion}"
+
+    filesMatching("*.mixins.json") {
+        expand("java" to mixinJava)
+    }
+    val packFormat = sc.properties["mod.pack_format"]
+
+    inputs.property("pack_format", packFormat)
+
+    filesMatching("pack.mcmeta") {
+        expand(
+            "name" to props.getValue("name"),
+            "pack_format" to packFormat
         )
     }
+    exclude(
+        "fabric.mod.json",
+        "META-INF/neoforge.mods.toml",
+        "*.ct",
+        "*.classtweaker"
+    )
+}
+
 
     withType<Jar> {
         val name = sc.properties["mod.id"]

@@ -100,7 +100,11 @@ tasks {
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
         filesMatching("*.mixins.json") { expand("java" to mixinJava) }
 
-        exclude("META-INF/neoforge.mods.toml")
+        exclude(
+            "META-INF/neoforge.mods.toml",
+            "META-INF/forge.mods.toml",
+            "pack.mcmeta"
+        )
     }
 
     // Includes the license file in the built mod
