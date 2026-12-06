@@ -26,6 +26,7 @@ minecraft {
             workingDir.convention(
                 layout.projectDirectory.dir("run")
             )
+            args("--mixin.config=template.mixins.json")
         }
 
         register("client") {}
@@ -49,6 +50,10 @@ dependencies {
             "net.minecraftforge:forge:${sc.current.version}-${sc.properties["deps.forge_loader"]}"
         )
     )
+
+    if (sc.current.parsed < "1.20.5") {
+        annotationProcessor("org.spongepowered:mixin:0.8.7:processor")
+    }
 }
 
 java {
@@ -88,8 +93,20 @@ processResources {
 
     val mixinJava = "JAVA_${requiredJava.majorVersion}"
 
+    val mixinRefmap = if (sc.current.parsed < "1.20.5") {
+        "main.refmap.json"
+    } else {
+        ""
+    }
+
+    inputs.property("mixinJava", mixinJava)
+    inputs.property("mixinRefmap", mixinRefmap)
+
     filesMatching("*.mixins.json") {
-        expand("java" to mixinJava)
+        expand(
+            "java" to mixinJava,
+            "refmap" to mixinRefmap
+        )
     }
     val packFormat = sc.properties["mod.pack_format"]
 
@@ -109,6 +126,11 @@ processResources {
     )
 }
 
+jar {
+    manifest {
+        attributes["MixinConfigs"] = "template.mixins.json"
+    }
+}
 
     withType<Jar> {
         val name = sc.properties["mod.id"]
@@ -118,12 +140,40 @@ processResources {
             rename { "$it-$name" }
         }
     }
+    
+    register<Copy>("buildAndCollect") {
+    group = "build"
+    description = "Builds mod jars and copies results to `build/libs/{mod version}/`"
+
+    inputs.property("version", sc.properties["mod.version"])
+
+    if (sc.current.parsed < "1.20.5") {
+        dependsOn("renameJar")
+        from(named("renameJar").map { it.outputs.files }) {
+            include("*.jar")
+        }
+    } else {
+        from(jar.flatMap { it.archiveFile })
+    }
+
+    from(named<Jar>("sourcesJar").flatMap { it.archiveFile })
+
+    into(rootProject.layout.buildDirectory.file(
+        "libs/${sc.properties["mod.version"]}"
+    ))
+}
 }
 
 
 if (sc.current.parsed < "1.20.5") {
+    renamer.enableMixinRefmaps {
+        config("template.mixins.json")
+    }
+
+    renamer.mappings(minecraft.dependency.toSrg)
+
     renamer.classes(tasks.named<Jar>("jar")) {
-        map.from(minecraft.dependency.toSrgFile)
+        mappings(renamer.mixin.generatedMappings)
         archiveClassifier = "srg"
     }
 

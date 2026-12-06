@@ -82,7 +82,20 @@ tasks {
         filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
 
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
-        filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+                filesMatching("*.mixins.json") {
+            expand(
+                "java" to mixinJava,
+                "refmap" to ""
+            )
+
+            filter { line: String ->
+                if (line.trim() == "\"refmap\": \"\",") {
+                    null
+                } else {
+                    line
+                }
+            }
+        }
         exclude(
             "fabric.mod.json",
             "*.ct",

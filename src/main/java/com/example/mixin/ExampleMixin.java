@@ -6,10 +6,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.example.TemplateModCommon;
+
 @Mixin(MinecraftServer.class)
 public class ExampleMixin {
-	@Inject(method = "loadLevel", at = @At("HEAD"))
-	private void init(CallbackInfo info) {
-		// This code is injected into the start of MinecraftServer.loadWorld()V
-	}
+    @Inject(method = "loadLevel", at = @At("HEAD"))
+    private void init(CallbackInfo info) {
+        TemplateModCommon.LOGGER.info("ExampleMixin executed!");
+    }
 }
