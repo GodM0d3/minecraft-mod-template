@@ -48,3 +48,17 @@ tasks.withType<Jar>().configureEach {
         rename { "$it-$licenseModId" }
     }
 }
+
+// Shared artifact collection
+val collectArtifacts = project.files()
+
+extra["collectArtifacts"] = collectArtifacts
+
+rootProject.tasks.named<Copy>("buildAndCollect") {
+    val versionDirectory = modVersion
+
+    from(collectArtifacts) {
+        into(versionDirectory)
+        include("*.jar")
+    }
+}

@@ -30,6 +30,16 @@ stonecutter parameters {
     }
 }
 
+// Collect production and sources JARs from all targets
+tasks.register<Copy>("buildAndCollect") {
+    group = "build"
+    description = "Builds and collects mod JARs from all targets"
+
+    into(layout.buildDirectory.dir("libs"))
+
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+}
+
 subprojects {
     // Shared repositories for external mod dependencies
     repositories {

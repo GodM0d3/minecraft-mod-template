@@ -217,3 +217,22 @@ if (sc.current.parsed < "1.20.5") {
         dependsOn("renameJar")
     }
 }
+
+// Register artifacts for the central collector
+val collectArtifacts =
+    extra["collectArtifacts"] as ConfigurableFileCollection
+
+if (sc.current.parsed < "1.20.5") {
+    val renamedJar = tasks.named("renameJar")
+
+    collectArtifacts.from(renamedJar)
+    collectArtifacts.builtBy(renamedJar)
+} else {
+    collectArtifacts.from(
+        tasks.named<Jar>("jar").flatMap { it.archiveFile }
+    )
+}
+
+collectArtifacts.from(
+    tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
+)

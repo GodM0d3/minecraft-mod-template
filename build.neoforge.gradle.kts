@@ -109,12 +109,13 @@ tasks {
         usesService(StonecutterTaskMutexService.create(gradle, name))
     }
 
-    register<Copy>("buildAndCollect") {
-        group = "build"
-        description = "Builds mod jars and copies results to `build/libs/{mod version}/`"
-
-        inputs.property("version", sc.properties["mod.version"])
-        from(jar.flatMap { it.archiveFile }, named<Jar>("sourcesJar").flatMap { it.archiveFile })
-        into(rootProject.layout.buildDirectory.file("libs/${sc.properties["mod.version"]}"))
-    }
 }
+
+// Register artifacts for the central collector
+val collectArtifacts =
+    extra["collectArtifacts"] as ConfigurableFileCollection
+
+collectArtifacts.from(
+    tasks.named<Jar>("jar").flatMap { it.archiveFile },
+    tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
+)
