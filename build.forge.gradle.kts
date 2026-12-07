@@ -10,10 +10,11 @@ extra["modVersion"] = sc.properties["mod.version"]
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 extra["javaVersion"] = sc.properties["java.version"]
+extra["mixinJava"] = sc.properties.getOrNull("mixin.java")
+extra["mixinRefmap"] = sc.properties.getOrNull("mixin.refmap")
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 
-val requiredJava = JavaVersion.toVersion(sc.properties["java.version"])
 
 minecraft {
     if (sc.current.parsed < "26.1") {
@@ -95,39 +96,6 @@ tasks {
             name = "accesstransformer.cfg"
         }
 
-        // Mixin configuration
-        val mixinJava = if (sc.current.parsed >= "26.1") {
-            "JAVA_21"
-        } else {
-            "JAVA_${requiredJava.majorVersion}"
-        }
-
-        val mixinRefmap = if (sc.current.parsed < "1.20.5") {
-            "main.refmap.json"
-        } else {
-            ""
-        }
-
-        inputs.property("mixinJava", mixinJava)
-        inputs.property("mixinRefmap", mixinRefmap)
-
-        filesMatching("*.mixins.json") {
-            expand(
-                "java" to mixinJava,
-                "refmap" to mixinRefmap
-            )
-
-            if (mixinRefmap.isEmpty()) {
-                filter { line: String ->
-                    if (line.trim() == "\"refmap\": \"\",") {
-                        null
-                    } else {
-                        line
-                    }
-                }
-            }
-        }
-
         // Resource pack metadata
         val packFormat = sc.properties["mod.pack_format"]
         val legacyPack = sc.current.parsed < "1.21.9"
@@ -173,31 +141,6 @@ tasks {
         }
     }
 
-
-    register<Copy>("buildAndCollect") {
-        group = "build"
-        description = "Builds mod jars and copies results to `build/libs/{mod version}/`"
-
-        inputs.property("version", sc.properties["mod.version"])
-
-        if (sc.current.parsed < "1.20.5") {
-            dependsOn("renameJar")
-
-            from(named("renameJar").map { it.outputs.files }) {
-                include("*.jar")
-            }
-        } else {
-            from(jar.flatMap { it.archiveFile })
-        }
-
-        from(named<Jar>("sourcesJar").flatMap { it.archiveFile })
-
-        into(
-            rootProject.layout.buildDirectory.file(
-                "libs/${sc.properties["mod.version"]}"
-            )
-        )
-    }
 }
 
 // Legacy Forge SRG remapping

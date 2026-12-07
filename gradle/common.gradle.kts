@@ -1,6 +1,7 @@
 import org.gradle.api.plugins.BasePluginExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.tasks.bundling.Jar
+import org.gradle.language.jvm.tasks.ProcessResources
 
 // Shared project properties
 val modId = project.extra["modId"].toString()
@@ -60,5 +61,32 @@ rootProject.tasks.named<Copy>("buildAndCollect") {
     from(collectArtifacts) {
         into(versionDirectory)
         include("*.jar")
+    }
+}
+
+// Shared Mixin resource processing
+tasks.named<ProcessResources>("processResources") {
+    val mixinJava =
+        "JAVA_${project.extra["mixinJava"] ?: requiredJava.majorVersion}"
+
+    val mixinRefmap =
+        project.extra["mixinRefmap"]?.toString() ?: ""
+
+        
+    inputs.property("mixinJava", mixinJava)
+    inputs.property("mixinRefmap", mixinRefmap)
+
+    filesMatching("*.mixins.json") {
+        expand(
+            "java" to mixinJava,
+            "refmap" to mixinRefmap
+        )
+
+        if (mixinRefmap.isEmpty()) {
+            filter { line: String ->
+                if (line.trim() == "\"refmap\": \"\",") null
+                else line
+            }
+        }
     }
 }

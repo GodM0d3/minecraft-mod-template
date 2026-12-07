@@ -10,10 +10,10 @@ extra["modVersion"] = sc.properties["mod.version"]
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 extra["javaVersion"] = sc.properties["java.version"]
+extra["mixinJava"] = sc.properties.getOrNull("mixin.java")
+extra["mixinRefmap"] = sc.properties.getOrNull("mixin.refmap")
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
-
-val requiredJava = JavaVersion.toVersion(sc.properties["java.version"])
 
 
 dependencies {
@@ -78,21 +78,6 @@ tasks {
             name = "accesstransformer.cfg"
         }
 
-        val mixinJava = "JAVA_${requiredJava.majorVersion}"
-                filesMatching("*.mixins.json") {
-            expand(
-                "java" to mixinJava,
-                "refmap" to ""
-            )
-
-            filter { line: String ->
-                if (line.trim() == "\"refmap\": \"\",") {
-                    null
-                } else {
-                    line
-                }
-            }
-        }
         exclude(
             "fabric.mod.json",
             "META-INF/forge.mods.toml",
