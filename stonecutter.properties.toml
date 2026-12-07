@@ -10,6 +10,7 @@ loomx.loom_version = "1.19-SNAPSHOT"
 # Minecraft 1.20.1
 
 ["1.20.1"]
+java.version = 17
 mod.mc_releases = ["1.20.1"]
 mod.pack_format = 15
 
@@ -26,7 +27,7 @@ deps.forge_loader = "47.4.10"
 # Minecraft 1.21.1
 
 ["1.21.1"]
-# List of releases to be marked compatible on Modrinth/Curseforge
+java.version = 21
 mod.mc_releases = ["1.21", "1.21.1"]
 
 [fabric."1.21.1"]
@@ -42,6 +43,7 @@ deps.neo_loader = "21.1.265"
 # Minecraft 1.21.11
 
 ["1.21.11"]
+java.version = 21
 mod.mc_releases = ["1.21.11"]
 
 [fabric."1.21.11"]
@@ -56,6 +58,7 @@ deps.neo_loader = "21.11.48"
 # Minecraft 26.2
 
 ["26.2"]
+java.version = 25
 mod.mc_releases = ["26.2"]
 
 [fabric."26.2"]
@@ -70,6 +73,7 @@ deps.neo_loader = "26.2.0.93"
 # Minecraft 26.3
 
 ["26.3"]
+java.version = 25
 mod.mc_releases = ["26.3"]
 
 [fabric."26.3"]
