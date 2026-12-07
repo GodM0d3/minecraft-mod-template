@@ -3,27 +3,20 @@ plugins {
     id("dev.kikugie.loom-back-compat")
 }
 
-// DO NOT set group = ...!
-version = "${sc.properties["mod.version"]}+${sc.current.version}"
-base.archivesName = "${sc.properties["mod.id"]}-fabric"
+// Shared build configuration
+extra["modId"] = sc.properties["mod.id"]
+extra["modVersion"] = sc.properties["mod.version"]
+extra["minecraftVersion"] = sc.current.version
+extra["modLoader"] = sc.current.project.substringAfter('-')
+extra["javaVersion"] = sc.properties["java.version"]
+
+apply(from = rootProject.file("gradle/common.gradle.kts"))
 
 val requiredJava = JavaVersion.toVersion(sc.properties["java.version"])
 // This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
     ?.asList().orEmpty().map { it.toString() }
 
-repositories {
-    /**
-     * Restricts dependency search of the given [groups] to the [maven URL][url],
-     * improving the setup speed.
-     */
-    fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
-        forRepository { maven(url) { name = alias } }
-        filter { groups.forEach(::includeGroup) }
-    }
-    strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
-    strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
-}
 
 dependencies {
     /**
@@ -62,16 +55,6 @@ loom {
     }
 }
 
-java {
-    withSourcesJar()
-    targetCompatibility = requiredJava
-    sourceCompatibility = requiredJava
-
-    toolchain {
-        vendor = JvmVendorSpec.ADOPTIUM
-        languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion)
-    }
-}
 
 tasks {
     processResources {
@@ -114,13 +97,6 @@ tasks {
             "pack.legacy.mcmeta",
             "pack.modern.mcmeta"
         )
-    }
-
-    // Includes the license file in the built mod
-    withType<Jar> {
-        val name = sc.properties["mod.id"]
-        inputs.property("mod_id", name)
-        from("../../LICENSE") { rename { "$it-$name" } }
     }
 
     register<Copy>("buildAndCollect") {

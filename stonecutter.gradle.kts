@@ -31,6 +31,17 @@ stonecutter parameters {
 }
 
 subprojects {
+    // Shared repositories for external mod dependencies
+    repositories {
+        fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
+            forRepository { maven(url) { name = alias } }
+            filter { groups.forEach(::includeGroup) }
+        }
+
+        strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
+        strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
+    }
+
     val centralEula = rootProject.file("run/eula.txt")
     val serverEula = rootProject.file("run/${name}/server/eula.txt")
 

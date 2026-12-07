@@ -4,8 +4,14 @@ plugins {
     id("net.minecraftforge.renamer") version "1.1.2"
 }
 
-version = "${sc.properties["mod.version"]}+${sc.current.version}"
-base.archivesName = "${sc.properties["mod.id"]}-forge"
+// Shared build configuration
+extra["modId"] = sc.properties["mod.id"]
+extra["modVersion"] = sc.properties["mod.version"]
+extra["minecraftVersion"] = sc.current.version
+extra["modLoader"] = sc.current.project.substringAfter('-')
+extra["javaVersion"] = sc.properties["java.version"]
+
+apply(from = rootProject.file("gradle/common.gradle.kts"))
 
 val requiredJava = JavaVersion.toVersion(sc.properties["java.version"])
 
@@ -48,14 +54,6 @@ repositories {
     maven(fg.forgeMaven)
     maven(fg.minecraftLibsMaven)
     mavenCentral()
-
-    fun strictMaven(url: String, alias: String, vararg groups: String) = exclusiveContent {
-        forRepository { maven(url) { name = alias } }
-        filter { groups.forEach(::includeGroup) }
-    }
-
-    strictMaven("https://www.cursemaven.com", "CurseForge", "curse.maven")
-    strictMaven("https://api.modrinth.com/maven", "Modrinth", "maven.modrinth")
 }
 
 dependencies {
@@ -70,19 +68,6 @@ dependencies {
     }
 }
 
-java {
-    withSourcesJar()
-
-    targetCompatibility = requiredJava
-    sourceCompatibility = requiredJava
-
-    toolchain {
-        vendor = JvmVendorSpec.ADOPTIUM
-        languageVersion = JavaLanguageVersion.of(
-            requiredJava.majorVersion
-        )
-    }
-}
 
 tasks {
     processResources {
@@ -188,15 +173,6 @@ tasks {
         }
     }
 
-    withType<Jar> {
-        val name = sc.properties["mod.id"]
-
-        inputs.property("mod_id", name)
-
-        from("../../LICENSE") {
-            rename { "$it-$name" }
-        }
-    }
 
     register<Copy>("buildAndCollect") {
         group = "build"
