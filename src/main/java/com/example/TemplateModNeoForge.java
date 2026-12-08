@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import static com.example.TemplateModCommon.*;
 
-@Mod("template")
+@Mod(TemplateModCommon.MOD_ID)
 public class TemplateModNeoForge {
     public TemplateModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         LOGGER.info("Hello NeoForge world!");

@@ -5,13 +5,9 @@ plugins {
 }
 
 // Shared build configuration
-extra["modId"] = sc.properties["mod.id"]
-extra["modVersion"] = sc.properties["mod.version"]
+extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
-extra["javaVersion"] = sc.properties["java.version"]
-extra["mixinJava"] = sc.properties.getOrNull("mixin.java")
-extra["mixinRefmap"] = sc.properties.getOrNull("mixin.refmap")
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 
@@ -31,7 +27,7 @@ neoForge {
     )
 
     mods {
-        register("template") {
+        register(sc.properties["mod.id"]) {
             sourceSet(sourceSets.main.get())
         }
     }
@@ -56,23 +52,18 @@ neoForge {
 
 tasks {
     processResources {
-        fun MutableMap<String, String>.register(key: String, value: String) {
-            inputs.property(key, value)
-            set(key, value)
-        }
-
-        val props = buildMap {
-            register("id", sc.properties["mod.id"])
-            register("name", sc.properties["mod.name"])
-            register("version", sc.properties["mod.version"])
-            register("minecraft", sc.properties["mod.mc_compat"])
-            register(
-                "icon_property",
+        @Suppress("UNCHECKED_CAST")
+        val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
+            "minecraft" to sc.properties["mod.mc_compat"],
+            "icon_property" to
                 if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
-            )
-        }
+        )
 
-        filesMatching("META-INF/neoforge.mods.toml") { expand(props) }
+        inputs.properties(props)
+
+        filesMatching("META-INF/neoforge.mods.toml") {
+            expand(props)
+        }
         
         filesMatching("META-INF/neoforge.accesstransformer.cfg") {
             name = "accesstransformer.cfg"

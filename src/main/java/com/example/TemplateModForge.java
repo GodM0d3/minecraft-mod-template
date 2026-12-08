@@ -7,7 +7,7 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 
 import static com.example.TemplateModCommon.*;
 
-@Mod("template")
+@Mod(TemplateModCommon.MOD_ID)
 public class TemplateModForge {
     public TemplateModForge() {
         LOGGER.info("Hello Forge world!");

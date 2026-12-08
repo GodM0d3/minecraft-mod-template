@@ -14,8 +14,10 @@ stonecutter parameters {
         match(loader, "fabric", "neoforge", "forge")
     }
 
+    swaps["mod_id"] = "\"${properties["mod.id"]}\";"
     swaps["mod_version"] = "\"${properties["mod.version"]}\";"
     swaps["minecraft"] = "\"${current.version}\";"
+    
     constants["release"] = properties["mod.id"] != "template"
     targets["fapi"] = properties.getOrNull("deps.fabric_api") ?: "0"
 

@@ -4,16 +4,42 @@ import org.gradle.api.tasks.bundling.Jar
 import org.gradle.language.jvm.tasks.ProcessResources
 
 // Shared project properties
-val modId = project.extra["modId"].toString()
-val modVersion = project.extra["modVersion"].toString()
+@Suppress("UNCHECKED_CAST")
+val getProperty = project.extra["getProperty"] as (String) -> String?
+
+fun requiredProperty(key: String): String =
+    requireNotNull(getProperty(key)) {
+        "Missing required property: $key"
+    }
+
+val modId = requiredProperty("mod.id")
+val modVersion = requiredProperty("mod.version")
+
 val minecraftVersion = project.extra["minecraftVersion"].toString()
 val modLoader = project.extra["modLoader"].toString()
 
 val requiredJava = JavaVersion.toVersion(
-    requireNotNull(project.extra["javaVersion"]) {
-        "Missing required property: javaVersion"
-    }
+    requiredProperty("java.version")
 )
+
+// Shared mod metadata
+extra["modMetadata"] = listOf(
+    "id",
+    "name",
+    "version",
+    "description",
+    "authors",
+    "license",
+    "homepage",
+    "sources",
+    "issues"
+).associateWith { requiredProperty("mod.$it") }
+
+// Optional Mixin overrides
+val mixinJavaOverride = getProperty("mixin.java")
+val mixinRefmapOverride = getProperty("mixin.refmap")
+
+
 
 // Project version
 version = "$modVersion+$minecraftVersion"
@@ -67,10 +93,10 @@ rootProject.tasks.named<Copy>("buildAndCollect") {
 // Shared Mixin resource processing
 tasks.named<ProcessResources>("processResources") {
     val mixinJava =
-        "JAVA_${project.extra["mixinJava"] ?: requiredJava.majorVersion}"
+        "JAVA_${mixinJavaOverride ?: requiredJava.majorVersion}"
 
     val mixinRefmap =
-        project.extra["mixinRefmap"]?.toString() ?: ""
+        mixinRefmapOverride ?: ""
 
         
     inputs.property("mixinJava", mixinJava)

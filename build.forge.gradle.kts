@@ -5,13 +5,9 @@ plugins {
 }
 
 // Shared build configuration
-extra["modId"] = sc.properties["mod.id"]
-extra["modVersion"] = sc.properties["mod.version"]
+extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
-extra["javaVersion"] = sc.properties["java.version"]
-extra["mixinJava"] = sc.properties.getOrNull("mixin.java")
-extra["mixinRefmap"] = sc.properties.getOrNull("mixin.refmap")
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 
@@ -72,18 +68,13 @@ dependencies {
 
 tasks {
     processResources {
-        fun MutableMap<String, String>.register(key: String, value: String) {
-            inputs.property(key, value)
-            set(key, value)
-        }
+        @Suppress("UNCHECKED_CAST")
+        val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
+            "minecraft" to sc.properties["mod.mc_compat"],
+            "loader" to sc.properties["mod.loader_compat"]
+        )
 
-        val props = buildMap {
-            register("id", sc.properties["mod.id"])
-            register("name", sc.properties["mod.name"])
-            register("version", sc.properties["mod.version"])
-            register("minecraft", sc.properties["mod.mc_compat"])
-            register("loader", sc.properties["mod.loader_compat"])
-        }
+        inputs.properties(props)
 
         // Forge mod metadata
         filesMatching("META-INF/forge.mods.toml") {
