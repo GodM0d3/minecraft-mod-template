@@ -13,7 +13,7 @@
     "issues": "${issues}"
   },
   "license": "${license}",
-  "icon": "assets/template/icon.png",
+  "icon": "icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [
@@ -21,7 +21,7 @@
     ]
   },
   "mixins": [
-    "template.mixins.json"
+    "${mixin_config}"
   ],
   "accessWidener": "template.ct",
   "depends": {

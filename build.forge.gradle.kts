@@ -10,7 +10,7 @@ extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
-
+val mixinConfig = sc.properties["mod.mixin_config"]
 
 minecraft {
     if (sc.current.parsed < "26.1") {
@@ -34,7 +34,7 @@ minecraft {
 
             // Modern Forge does not use the Renamer for Mixin registration.
             if (sc.current.parsed >= "1.20.5") {
-                args("--mixin.config=template.mixins.json")
+                args("--mixin.config=$mixinConfig")
             }
         }
 
@@ -128,16 +128,15 @@ tasks {
 
     jar {
         manifest {
-            attributes["MixinConfigs"] = "template.mixins.json"
+            attributes["MixinConfigs"] = mixinConfig
         }
     }
-
 }
 
 // Legacy Forge SRG remapping
 if (sc.current.parsed < "1.20.5") {
     renamer.enableMixinRefmaps {
-        config("template.mixins.json")
+        config(mixinConfig)
     }
 
     renamer.mappings(minecraft.dependency.toSrg)

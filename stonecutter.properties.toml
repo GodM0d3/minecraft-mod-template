@@ -14,6 +14,7 @@ mod.homepage = ""
 mod.sources = ""
 mod.issues = ""
 
+mod.mixin_config = "template.mixins.json"
 
 # Minecraft 1.20.1
 

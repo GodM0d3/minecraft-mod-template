@@ -12,7 +12,7 @@ authors = "${authors}"
 description = '''${description}'''
 displayURL = "${homepage}"
 
-logoFile = "assets/template/icon.png"
+logoFile = "icon.png"
 
 [[dependencies.${id}]]
 modId = "forge"

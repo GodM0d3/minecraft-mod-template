@@ -32,7 +32,8 @@ extra["modMetadata"] = listOf(
     "license",
     "homepage",
     "sources",
-    "issues"
+    "issues",
+    "mixin_config"
 ).associateWith { requiredProperty("mod.$it") }
 
 // Optional Mixin overrides

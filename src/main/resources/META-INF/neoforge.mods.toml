@@ -12,10 +12,10 @@ authors = "${authors}"
 description = '''${description}'''
 displayURL = "${homepage}"
 
-${icon_property} = "assets/template/icon.png"
+${icon_property} = "icon.png"
 
 [[mixins]]
-config = "template.mixins.json"
+config = "${mixin_config}"
 
 [[dependencies.${id}]]
 modId = "minecraft"
