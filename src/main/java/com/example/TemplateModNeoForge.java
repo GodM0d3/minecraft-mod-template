@@ -16,7 +16,6 @@ public class TemplateModNeoForge {
 
         //? if !release
         LOGGER.warn("I'm still a template!");
-
         // Test access transformation
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             LOGGER.info(

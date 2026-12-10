@@ -12,9 +12,6 @@ extra["modLoader"] = sc.current.project.substringAfter('-')
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 
 
-dependencies {
-
-}
 
 neoForge {
     version = sc.properties["deps.neo_loader"]
@@ -49,6 +46,44 @@ neoForge {
     }
 }
 
+// ============================================================
+// Dependency reference
+// ============================================================
+//
+// External Minecraft mods:
+// implementation("group:artifact:version")     // Compile + Runtime
+// compileOnly("group:artifact:version")         // Compile only
+// runtimeOnly("group:artifact:version")         // Runtime only
+//
+// Regular Java libraries:
+// implementation("group:artifact:version")     // Compile + Runtime
+// compileOnly("group:artifact:version")         // Compile only
+// runtimeOnly("group:artifact:version")         // Runtime only
+//
+// Additional runtime libraries (Minecraft <= 1.21.8):
+// add("additionalRuntimeClasspath", "group:artifact:version")
+//
+// Run-specific runtime libraries (Minecraft <= 1.21.8):
+// add("clientAdditionalRuntimeClasspath", "group:artifact:version")
+// add("serverAdditionalRuntimeClasspath", "group:artifact:version")
+//
+// Embedded dependencies (Jar-in-Jar):
+// implementation("group:artifact:version")
+// jarJar("group:artifact:version")
+// Local JAR files:
+// implementation(files("path/to/mod.jar"))
+// implementation(files("path/to/library.jar"))
+//
+// Repository examples:
+// implementation("maven.modrinth:PROJECT:VERSION")
+// implementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
+//
+// Annotation processors:
+// annotationProcessor("group:artifact:version")
+
+dependencies {
+
+}
 
 tasks {
     processResources {

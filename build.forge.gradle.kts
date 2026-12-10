@@ -2,6 +2,7 @@ plugins {
     java
     id("net.minecraftforge.gradle") version "7.0.41"
     id("net.minecraftforge.renamer") version "1.1.2"
+    id("net.minecraftforge.jarjar") version "0.2.3"
 }
 
 // Shared build configuration
@@ -53,6 +54,52 @@ repositories {
     mavenCentral()
 }
 
+
+// ============================================================
+// Dependency reference
+// ============================================================
+//
+// External Minecraft mods (Legacy, requires remapping):
+// implementation(renamer.dependency("group:artifact:version"))
+// compileOnly(renamer.dependency("group:artifact:version"))
+// runtimeOnly(renamer.dependency("group:artifact:version"))
+//
+// External Minecraft mods (Modern, no remapping):
+// implementation("group:artifact:version")
+// compileOnly("group:artifact:version")
+// runtimeOnly("group:artifact:version")
+//
+// Regular Java libraries:
+// implementation("group:artifact:version")     // Compile + Runtime
+// compileOnly("group:artifact:version")         // Compile only
+// runtimeOnly("group:artifact:version")         // Runtime only
+//
+// Embedded dependencies (Jar-in-Jar):
+// implementation("group:artifact:version")
+// include("group:artifact:version")
+//
+// Legacy Forge automatically receives JarJar dependencies
+// through extraLibraries in the run configurations.
+//
+// Local JAR files (no automatic remapping):
+// implementation(files("path/to/mod.jar"))
+// implementation(files("path/to/library.jar"))
+//
+// Repository examples (Modern):
+// implementation("maven.modrinth:PROJECT:VERSION")
+// implementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
+//
+// Repository examples (Legacy):
+// implementation(renamer.dependency("maven.modrinth:PROJECT:VERSION"))
+// implementation(renamer.dependency("curse.maven:NAME-PROJECT_ID:FILE_ID"))
+//
+// Annotation processors:
+// annotationProcessor("group:artifact:version")
+
+jarJar.register() {
+    archiveClassifier = "all"
+}
+
 dependencies {
     implementation(
         minecraft.dependency(
@@ -65,6 +112,12 @@ dependencies {
     }
 }
 
+// Legacy Forge requires embedded libraries on the Minecraft classpath.
+if (sc.current.parsed < "1.20.5") {
+    minecraft.runs.configureEach {
+        extraLibraries.from(configurations.named("jarJarClasspath"))
+    }
+}
 
 tasks {
     processResources {
@@ -141,13 +194,17 @@ if (sc.current.parsed < "1.20.5") {
 
     renamer.mappings(minecraft.dependency.toSrg)
 
-    renamer.classes(tasks.named<Jar>("jar")) {
+    renamer.classes("renameJar", tasks.named<Jar>("jarJar")) {
         mappings(renamer.mixin.generatedMappings)
         archiveClassifier = "srg"
     }
 
     tasks.named("build") {
         dependsOn("renameJar")
+    }
+} else {
+    tasks.named("build") {
+        dependsOn("jarJar")
     }
 }
 
@@ -162,7 +219,7 @@ if (sc.current.parsed < "1.20.5") {
     collectArtifacts.builtBy(renamedJar)
 } else {
     collectArtifacts.from(
-        tasks.named<Jar>("jar").flatMap { it.archiveFile }
+        tasks.named<Jar>("jarJar").flatMap { it.archiveFile }
     )
 }
 

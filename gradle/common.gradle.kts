@@ -66,7 +66,9 @@ extensions.configure<JavaPluginExtension> {
 }
 
 // Include the license in all JAR files
-tasks.withType<Jar>().configureEach {
+tasks.withType<Jar>().matching {
+    it.name == "jar" || it.name == "sourcesJar"
+}.configureEach {
     val licenseModId = modId
     val licenseFile = rootProject.file("LICENSE")
 
