@@ -12,10 +12,8 @@ import static com.example.TemplateModCommon.*;
 @Mod(TemplateModCommon.MOD_ID)
 public class TemplateModNeoForge {
     public TemplateModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
-        LOGGER.info("Hello NeoForge world!");
+        TemplateModCommon.init();
 
-        //? if !release
-        LOGGER.warn("I'm still a template!");
         // Test access transformation
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             LOGGER.info(

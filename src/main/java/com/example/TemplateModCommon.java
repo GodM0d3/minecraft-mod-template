@@ -16,7 +16,14 @@ public class TemplateModCommon {
 
     public static final String VERSION = /*$ mod_version*/"0.1.0";
     public static final String MINECRAFT = /*$ minecraft*/"26.3";
+    
+    public static void init() {
+        LOGGER.info("Initializing {} {}", MOD_ID, VERSION);
 
+        //? if !release
+        LOGGER.warn("I'm still a template!");
+    }
+    
     /**
      * Adapts to the {@link Identifier} changes introduced in 1.21.
      */

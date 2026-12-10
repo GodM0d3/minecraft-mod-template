@@ -13,11 +13,6 @@ public class TemplateModFabric implements ModInitializer {
         // However, some things (like resources) may still be uninitialized.
         // Proceed with mild caution.
 
-        LOGGER.info("Hello Fabric world!");
-
-        //? if !release
-        LOGGER.warn("I'm still a template!");
-
         //? if fapi: <0.100 {
         /*LOGGER.info("Fabric API is old on this version");
         *///?}
@@ -28,6 +23,7 @@ public class TemplateModFabric implements ModInitializer {
                 "Class Tweaker test: tickCount = {}", server.tickCount
             );
         });
+        TemplateModCommon.init();
     }
 }
 //?}

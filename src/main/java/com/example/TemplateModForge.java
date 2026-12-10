@@ -10,9 +10,7 @@ import static com.example.TemplateModCommon.*;
 @Mod(TemplateModCommon.MOD_ID)
 public class TemplateModForge {
     public TemplateModForge() {
-        LOGGER.info("Hello Forge world!");
-        //? if !release
-        LOGGER.warn("I'm still a template!");
+        TemplateModCommon.init();
 
         /^? if >=1.21.6 {^/ServerStartedEvent.BUS.addListener(this::onServerStarted);
         /^?} else^///MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
