@@ -100,3 +100,24 @@ mod.loader_compat = "[66,)"
 mod.pack_format = 121
 deps.forge_loader = "66.1.9"
 mixin.java = 21
+
+# Minecraft 26.4
+
+["26.4"]
+java.version = 25
+mod.mc_releases = ["26.4"]
+
+[fabric."26.4"]
+mod.mc_compat = "~26.4"
+deps.fabric_api = "0.169.3+26.4"
+
+[neoforge."26.4"]
+mod.mc_compat = "[26.4, 26.5)"
+deps.neo_loader = "26.4.0.4-beta"
+
+[forge."26.4"]
+mod.mc_compat = "[26.4]"
+mod.loader_compat = "[67,)"
+mod.pack_format = 121
+deps.forge_loader = "67.0.0"
+mixin.java = 21
