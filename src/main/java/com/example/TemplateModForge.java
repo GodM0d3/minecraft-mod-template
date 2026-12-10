@@ -11,7 +11,6 @@ import static com.example.TemplateModCommon.*;
 public class TemplateModForge {
     public TemplateModForge() {
         LOGGER.info("Hello Forge world!");
-
         //? if !release
         LOGGER.warn("I'm still a template!");
 
