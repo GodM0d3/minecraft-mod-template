@@ -32,7 +32,7 @@ mod.mc_compat = "[1.20.1]"
 mod.loader_compat = "[47,)"
 deps.forge_loader = "47.4.10"
 mixin.refmap = "main.refmap.json"
-
+deps.mixinextras = "0.5.5"
 
 # Minecraft 1.21.1
 

@@ -36,6 +36,8 @@ minecraft {
             // Modern Forge does not use the Renamer for Mixin registration.
             if (sc.current.parsed >= "1.20.5") {
                 args("--mixin.config=$mixinConfig")
+            } else {
+                args("--mixin.config", "mixinextras.init.mixins.json")
             }
         }
 
@@ -76,7 +78,7 @@ repositories {
 //
 // Embedded dependencies (Jar-in-Jar):
 // implementation("group:artifact:version")
-// include("group:artifact:version")
+// "jarJar"("group:artifact:version")
 //
 // Legacy Forge automatically receives JarJar dependencies
 // through extraLibraries in the run configurations.
@@ -109,13 +111,39 @@ dependencies {
 
     if (sc.current.parsed < "1.20.5") {
         annotationProcessor("org.spongepowered:mixin:0.8.7:processor")
+
+        // MixinExtras for legacy Forge
+        val mixinExtrasVersion = sc.properties["deps.mixinextras"]
+
+        compileOnly(
+            "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion"
+        )
+
+        annotationProcessor(
+            "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion"
+        )
+
+        implementation(
+            "io.github.llamalad7:mixinextras-forge:$mixinExtrasVersion"
+        )
+
+        "jarJar"(
+            "io.github.llamalad7:mixinextras-forge:$mixinExtrasVersion"
+        )
     }
 }
 
 // Legacy Forge requires embedded libraries on the Minecraft classpath.
 if (sc.current.parsed < "1.20.5") {
+    val mixinExtrasRuntime = configurations.detachedConfiguration(
+        dependencies.create(
+            "io.github.llamalad7:mixinextras-common:${sc.properties["deps.mixinextras"]}"
+        )
+    )
+
     minecraft.runs.configureEach {
         extraLibraries.from(configurations.named("jarJarClasspath"))
+        extraLibraries.from(mixinExtrasRuntime)
     }
 }
 
