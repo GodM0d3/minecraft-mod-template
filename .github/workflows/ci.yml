@@ -50,6 +50,20 @@ jobs:
             --stacktrace \
             --console=plain
 
+      - name: Analyze Gradle cache sizes
+        run: |
+          echo "=== Gradle User Home ==="
+          du -h --max-depth=1 ~/.gradle | sort -hr
+
+          echo "=== Gradle Caches ==="
+          du -h --max-depth=1 ~/.gradle/caches | sort -hr
+
+          echo "=== Project Gradle Cache ==="
+          du -h --max-depth=2 .gradle | sort -hr | head -40
+
+          echo "=== Largest Gradle Cache Directories ==="
+          du -h --max-depth=3 ~/.gradle/caches | sort -hr | head -50
+
       - name: List generated artifacts
         run: |
           find build/libs -type f -name "*.jar" -print

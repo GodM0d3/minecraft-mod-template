@@ -1,0 +1,14 @@
+name: Runtime Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Placeholder
+        run: echo "Runtime tests not implemented yet"
