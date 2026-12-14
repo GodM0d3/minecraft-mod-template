@@ -22,6 +22,27 @@ val requiredJava = JavaVersion.toVersion(
     requiredProperty("java.version")
 )
 
+val flags = listOf("mixins", "mixinextras", "class_tweaker", "access_transformer",
+    "fabric_entrypoint", "icon", "sources_jar").associateWith {
+    requiredProperty("features.$it").toBooleanStrictOrNull()
+        ?: error("features.$it must be true or false")
+}
+extra["features"] = flags
+val mixins = flags.getValue("mixins")
+require(mixins || !flags.getValue("mixinextras")) {
+    "features.mixinextras requires features.mixins"
+}
+fun checkResource(path: String) {
+    require(rootProject.file("src/main/resources/$path").isFile) { "Missing resource: $path" }
+}
+if (mixins) checkResource(requiredProperty("mod.mixin_config"))
+if (flags.getValue("icon")) checkResource("icon.png")
+if (modLoader == "fabric") {
+    if (flags.getValue("class_tweaker")) checkResource("template.ct")
+} else if (flags.getValue("access_transformer")) {
+    checkResource("META-INF/$modLoader.accesstransformer.cfg")
+}
+
 // Shared mod metadata
 extra["modMetadata"] = listOf(
     "id",
@@ -32,9 +53,10 @@ extra["modMetadata"] = listOf(
     "license",
     "homepage",
     "sources",
-    "issues",
-    "mixin_config"
-).associateWith { requiredProperty("mod.$it") }
+    "issues"
+).associateWith { requiredProperty("mod.$it") } + mapOf(
+    "mixin_config" to if (mixins) requiredProperty("mod.mixin_config") else ""
+)
 
 // Optional Mixin overrides
 val mixinJavaOverride = getProperty("mixin.java")
@@ -53,7 +75,7 @@ extensions.configure<BasePluginExtension> {
 
 // Java configuration
 extensions.configure<JavaPluginExtension> {
-    withSourcesJar()
+    if (flags.getValue("sources_jar")) withSourcesJar()
 
     targetCompatibility = requiredJava
     sourceCompatibility = requiredJava
@@ -94,8 +116,28 @@ rootProject.tasks.named<Copy>("buildAndCollect") {
     }
 }
 
+// Keep disabled example classes out of compilation and source archives.
+val disabledSources = buildList {
+    if (!mixins) add("**/mixin/**")
+    if (!flags.getValue("mixinextras")) add("**/MixinExtrasTest.java")
+    if (!flags.getValue("fabric_entrypoint")) add("**/TemplateModFabric.java")
+}
+tasks.named<JavaCompile>("compileJava") { exclude(disabledSources) }
+tasks.withType<Jar>().matching { it.name == "sourcesJar" }.configureEach {
+    exclude(disabledSources)
+}
+
 // Shared Mixin resource processing
 tasks.named<ProcessResources>("processResources") {
+    inputs.properties(flags)
+    if (!flags.getValue("icon")) exclude("icon.png")
+    if (!flags.getValue("class_tweaker")) exclude("*.ct", "*.classtweaker", "*.accesswidener")
+    if (!flags.getValue("access_transformer")) exclude("META-INF/*.accesstransformer.cfg")
+    if (!mixins) {
+        exclude("*.mixins.json")
+        return@named
+    }
+    val extras = flags.getValue("mixinextras")
     val mixinJava =
         "JAVA_${mixinJavaOverride ?: requiredJava.majorVersion}"
 
@@ -112,6 +154,9 @@ tasks.named<ProcessResources>("processResources") {
             "refmap" to mixinRefmap
         )
 
+        if (!extras) filter { line: String ->
+            if (line.trim() == "\"MixinExtrasTest\",") null else line
+        }
         if (mixinRefmap.isEmpty()) {
             filter { line: String ->
                 if (line.trim() == "\"refmap\": \"\",") null

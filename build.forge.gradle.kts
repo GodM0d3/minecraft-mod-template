@@ -11,19 +11,26 @@ extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
-val mixinConfig = sc.properties["mod.mixin_config"]
+@Suppress("UNCHECKED_CAST")
+val features = extra["features"] as Map<String, Boolean>
+fun enabledFeature(name: String) = features.getValue(name)
+val useMixins = enabledFeature("mixins")
+val useExtras = enabledFeature("mixinextras")
+val mixinConfig = if (useMixins) sc.properties["mod.mixin_config"] else ""
 
 minecraft {
     if (sc.current.parsed < "26.1") {
         mappings("official", sc.current.version)
     }
 
-    accessTransformers = files(
-        sc.process(
-            rootProject.file("src/main/resources/META-INF/forge.accesstransformer.cfg"),
-            "build/processed-at.cfg"
+    if (enabledFeature("access_transformer")) {
+        accessTransformers = files(
+            sc.process(
+                rootProject.file("src/main/resources/META-INF/forge.accesstransformer.cfg"),
+                "build/processed-at.cfg"
+            )
         )
-    )
+    }
 
     runs {
         configureEach {
@@ -34,9 +41,9 @@ minecraft {
             )
 
             // Modern Forge does not use the Renamer for Mixin registration.
-            if (sc.current.parsed >= "1.20.5") {
+            if (useMixins && sc.current.parsed >= "1.20.5") {
                 args("--mixin.config=$mixinConfig")
-            } else {
+            } else if (useExtras) {
                 args("--mixin.config", "mixinextras.init.mixins.json")
             }
         }
@@ -109,9 +116,10 @@ dependencies {
         )
     )
 
-    if (sc.current.parsed < "1.20.5") {
+    if (useMixins && sc.current.parsed < "1.20.5") {
         annotationProcessor("org.spongepowered:mixin:0.8.7:processor")
-
+    }
+    if (useExtras && sc.current.parsed < "1.20.5") {
         // MixinExtras for legacy Forge
         val mixinExtrasVersion = sc.properties["deps.mixinextras"]
 
@@ -134,7 +142,7 @@ dependencies {
 }
 
 // Legacy Forge requires embedded libraries on the Minecraft classpath.
-if (sc.current.parsed < "1.20.5") {
+if (useExtras && sc.current.parsed < "1.20.5") {
     val mixinExtrasRuntime = configurations.detachedConfiguration(
         dependencies.create(
             "io.github.llamalad7:mixinextras-common:${sc.properties["deps.mixinextras"]}"
@@ -155,11 +163,13 @@ tasks {
             "loader" to sc.properties["mod.loader_compat"]
         )
 
+        val showIcon = enabledFeature("icon")
         inputs.properties(props)
 
         // Forge mod metadata
         filesMatching("META-INF/forge.mods.toml") {
             expand(props)
+            if (!showIcon) filter { line: String -> if (line.startsWith("logoFile")) null else line }
             name = "mods.toml"
         }
 
@@ -208,7 +218,7 @@ tasks {
     }
 
     jar {
-        manifest {
+        if (useMixins) manifest {
             attributes["MixinConfigs"] = mixinConfig
         }
     }
@@ -216,14 +226,14 @@ tasks {
 
 // Legacy Forge SRG remapping
 if (sc.current.parsed < "1.20.5") {
-    renamer.enableMixinRefmaps {
+    if (useMixins) renamer.enableMixinRefmaps {
         config(mixinConfig)
     }
 
     renamer.mappings(minecraft.dependency.toSrg)
 
     renamer.classes("renameJar", tasks.named<Jar>("jarJar")) {
-        mappings(renamer.mixin.generatedMappings)
+        if (useMixins) mappings(renamer.mixin.generatedMappings)
         archiveClassifier = "srg"
     }
 
@@ -251,6 +261,6 @@ if (sc.current.parsed < "1.20.5") {
     )
 }
 
-collectArtifacts.from(
+if (enabledFeature("sources_jar")) collectArtifacts.from(
     tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
 )

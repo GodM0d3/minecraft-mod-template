@@ -71,11 +71,21 @@ jobs:
           key: mc-v1-${{ runner.os }}-${{ runner.arch }}-neoforge-${{ steps.keys.outputs.neoforge }}
 
       - name: Build all variants
+        id: compile
         run: |
           ./gradlew buildAndCollect \
             --build-cache \
             --stacktrace \
             --console=plain
+
+      - name: Validate collected JARs
+        id: validate
+        run: |
+          args=(--summary "$RUNNER_TEMP/build-summary.md")
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            args+=(--stage "$RUNNER_TEMP/production-jars")
+          fi
+          python3 .github/scripts/validate-jars.py "${args[@]}"
 
       - name: Analyze Gradle cache sizes
         run: |
@@ -91,6 +101,35 @@ jobs:
           echo "=== Largest Gradle Cache Directories ==="
           du -h --max-depth=3 ~/.gradle/caches | sort -hr | sed -n '1,50p'
 
-      - name: List generated artifacts
+      - name: Upload production JARs
+        id: upload
+        if: success() && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-jars
+          path: ${{ runner.temp }}/production-jars/*.jar
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Build summary
+        if: always()
+        env:
+          BUILD_RESULT: ${{ steps.compile.outcome }}
+          VALIDATION_RESULT: ${{ steps.validate.outcome }}
+          UPLOAD_RESULT: ${{ steps.upload.outcome }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
-          find build/libs -type f -name "*.jar" -print
+          {
+            echo "## Minecraft build"
+            echo "Gradle: $BUILD_RESULT · Validation: $VALIDATION_RESULT · Upload: $UPLOAD_RESULT"
+            echo
+            if [[ -s "$RUNNER_TEMP/build-summary.md" ]]; then
+              cat "$RUNNER_TEMP/build-summary.md"
+            else
+              echo "No validation report available. See the job log."
+            fi
+            if [[ "$UPLOAD_RESULT" == "success" ]]; then
+              echo
+              echo "[Download production JARs]($ARTIFACT_URL) · 7 days"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

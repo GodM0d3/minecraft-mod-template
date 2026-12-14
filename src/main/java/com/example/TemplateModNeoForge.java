@@ -14,6 +14,7 @@ public class TemplateModNeoForge {
     public TemplateModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         TemplateModCommon.init();
 
+        //? if access_test {
         // Test access transformation
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
             LOGGER.info(
@@ -21,6 +22,7 @@ public class TemplateModNeoForge {
                 event.getServer().tickCount
             );
         });
+        //?}
     }
 }
 *///?}

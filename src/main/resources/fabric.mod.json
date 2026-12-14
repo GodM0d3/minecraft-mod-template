@@ -13,20 +13,13 @@
     "issues": "${issues}"
   },
   "license": "${license}",
-  "icon": "icon.png",
   "environment": "*",
-  "entrypoints": {
-    "main": [
-      "com.example.TemplateModFabric"
-    ]
-  },
-  "mixins": [
-    "${mixin_config}"
-  ],
+  "icon": "icon.png",
+  "entrypoints": {"main": ["com.example.TemplateModFabric"]},
+  "mixins": ["${mixin_config}"],
   "accessWidener": "template.ct",
   "depends": {
     "fabricloader": ">=${loader}",
-    "minecraft": "${minecraft}",
-    "fabric-api": "*"
+    "minecraft": "${minecraft}"
   }
 }

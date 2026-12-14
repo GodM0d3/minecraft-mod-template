@@ -2,27 +2,10 @@ package com.example;
 
 //? if fabric {
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-
-import static com.example.TemplateModCommon.*;
 
 public class TemplateModFabric implements ModInitializer {
     @Override
     public void onInitialize() {
-        // This code runs as soon as Minecraft is in a mod-load-ready state.
-        // However, some things (like resources) may still be uninitialized.
-        // Proceed with mild caution.
-
-        //? if fapi: <0.100 {
-        /*LOGGER.info("Fabric API is old on this version");
-        *///?}
-
-        // Test access widening
-        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
-            LOGGER.info(
-                "Class Tweaker test: tickCount = {}", server.tickCount
-            );
-        });
         TemplateModCommon.init();
     }
 }

@@ -10,18 +10,23 @@ extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
 apply(from = rootProject.file("gradle/common.gradle.kts"))
+@Suppress("UNCHECKED_CAST")
+val features = extra["features"] as Map<String, Boolean>
+fun enabledFeature(name: String) = features.getValue(name)
 
 
 
 neoForge {
     version = sc.properties["deps.neo_loader"]
 
-    accessTransformers.from(
-        sc.process(
-            rootProject.file("src/main/resources/META-INF/neoforge.accesstransformer.cfg"),
-            "build/processed-at.cfg"
+    if (enabledFeature("access_transformer")) {
+        accessTransformers.from(
+            sc.process(
+                rootProject.file("src/main/resources/META-INF/neoforge.accesstransformer.cfg"),
+                "build/processed-at.cfg"
+            )
         )
-    )
+    }
 
     mods {
         register(sc.properties["mod.id"]) {
@@ -95,10 +100,18 @@ tasks {
                 if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
         )
 
+        val showIcon = enabledFeature("icon")
+        val showMixins = enabledFeature("mixins")
         inputs.properties(props)
 
         filesMatching("META-INF/neoforge.mods.toml") {
             expand(props)
+            if (!showIcon) filter { line: String ->
+                if (line.startsWith("iconFile") || line.startsWith("logoFile")) null else line
+            }
+            if (!showMixins) filter { line: String ->
+                if (line == "[[mixins]]" || line.startsWith("config = ")) null else line
+            }
         }
         
         filesMatching("META-INF/neoforge.accesstransformer.cfg") {
@@ -128,6 +141,8 @@ val collectArtifacts =
     extra["collectArtifacts"] as ConfigurableFileCollection
 
 collectArtifacts.from(
-    tasks.named<Jar>("jar").flatMap { it.archiveFile },
+    tasks.named<Jar>("jar").flatMap { it.archiveFile }
+)
+if (enabledFeature("sources_jar")) collectArtifacts.from(
     tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
 )

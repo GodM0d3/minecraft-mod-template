@@ -6,8 +6,8 @@
   "refmap": "${refmap}",
   "mixins": [
     "ExampleMixin",
-    "MinecraftServerAccessor",
-    "MixinExtrasTest"
+    "MixinExtrasTest",
+    "MinecraftServerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

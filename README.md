@@ -1,4 +1,43 @@
-# Stonecutter Fabric & NeoForge template
+# Stonecutter Fabric, Forge & NeoForge template
+
+## Optional features
+
+Edit the global `[features]` table in `stonecutter.properties.toml`. The checked-in
+configuration enables all examples. For a minimal Mixin mod, replace that table with
+
+```toml
+[features]
+mixins = true
+mixinextras = false
+class_tweaker = false
+access_transformer = false
+fabric_entrypoint = false
+fabric_api_modules = []
+icon = false
+sources_jar = false
+```
+
+Keep the loader metadata and replace the example mixins with your own. Keep the
+Forge and NeoForge mod classes for those targets. The Fabric entrypoint can be
+removed when disabled. Delete `src/example` to remove the optional Fabric lifecycle
+demo independently of the selected modules.
+
+| Setting | Effect |
+| --- | --- |
+| `mixins` | Registers the configured mixin JSON. Disabling it excludes Java sources under `mixin/` and skips legacy refmap generation. |
+| `mixinextras` | Requires mixins. Enables the example and embeds MixinExtras on legacy Forge. Loaders may also provide it themselves. |
+| `class_tweaker` | Enables Fabric's `template.ct`. |
+| `access_transformer` | Enables each Forge and NeoForge access transformer. |
+| `fabric_entrypoint` | Registers the Fabric main initializer. |
+| `fabric_api_modules` | Lists Fabric API module IDs for Gradle and the mod metadata. An empty list needs no Fabric API version. |
+| `icon` | Packages and registers `icon.png`. |
+| `sources_jar` | Generates a sources archive for each target and requires it in CI. |
+
+After changing features, refresh Gradle and build into an empty collection directory.
+The collector copies files and may retain old JARs from a previous configuration.
+Run `./gradlew buildAndCollect` and then `python3 .github/scripts/validate-jars.py`
+with Python 3.11 or newer. The validator checks the assembled archives without
+starting Minecraft.
 
 ## Useful links
 - [Stonecutter beginner's guide](https://stonecutter.kikugie.dev/wiki/start/): *spoiler: you* ***need*** *to understand how it works!*

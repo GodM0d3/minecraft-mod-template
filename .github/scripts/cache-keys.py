@@ -25,16 +25,22 @@ def cache_keys(root):
     config = tomllib.loads((root / "stonecutter.properties.toml").read_text("utf-8"))
     common = {path: (root / path).read_text("utf-8") for path in COMMON}
     for loader, resource in RESOURCES.items():
-        targets = config[loader]
+        features = config["features"]
+        targets = config.get(loader, {})
+        access = "class_tweaker" if loader == "fabric" else "access_transformer"
+        enabled = features[access] and bool(targets)
         inputs = {
             "common": common,
             "build": (root / f"build.{loader}.gradle.kts").read_text("utf-8"),
-            "access": (root / "src/main/resources" / resource).read_text("utf-8"),
+            "access": (root / "src/main/resources" / resource).read_text("utf-8") if enabled else None,
+            "mixins": features["mixins"],
+            "mixinextras": features["mixinextras"],
             "targets": targets,
             "java": {version: config[version]["java"] for version in targets},
         }
         # The global Fabric loader and Loom versions live outside the target tables.
-        if loader == "fabric":
+        if loader == "fabric" and targets:
+            inputs["modules"] = features["fabric_api_modules"]
             inputs["loader"] = config["deps"]["fabric_loader"]
             inputs["loomx"] = config["loomx"]
         payload = json.dumps(inputs, sort_keys=True).encode()

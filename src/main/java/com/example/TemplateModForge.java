@@ -12,15 +12,19 @@ public class TemplateModForge {
     public TemplateModForge() {
         TemplateModCommon.init();
 
+        //? if access_test {
         /^? if >=1.21.6 {^/ServerStartedEvent.BUS.addListener(this::onServerStarted);
         /^?} else^///MinecraftForge.EVENT_BUS.addListener(this::onServerStarted);
+        //?}
     }
 
+    //? if access_test {
     private void onServerStarted(ServerStartedEvent event) {
         LOGGER.info(
             "Access Transformer test: tickCount = {}",
             event.getServer().tickCount
         );
     }
+    //?}
 }
 *///?}
