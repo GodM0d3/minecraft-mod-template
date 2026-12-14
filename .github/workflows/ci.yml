@@ -40,8 +40,35 @@ jobs:
           distribution: temurin
           java-version: "25"
 
+      - name: Generate Minecraft cache keys
+        id: keys
+        run: python3 .github/scripts/cache-keys.py
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-home-cache-excludes: |
+            caches/fabric-loom
+            caches/minecraftforge
+            caches/neoformruntime
+
+      - name: Cache fabric-loom
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/fabric-loom
+          key: mc-v1-${{ runner.os }}-${{ runner.arch }}-fabric-${{ steps.keys.outputs.fabric }}
+
+      - name: Cache minecraftforge
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/minecraftforge
+          key: mc-v1-${{ runner.os }}-${{ runner.arch }}-forge-${{ steps.keys.outputs.forge }}
+
+      - name: Cache neoformruntime
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/neoformruntime
+          key: mc-v1-${{ runner.os }}-${{ runner.arch }}-neoforge-${{ steps.keys.outputs.neoforge }}
 
       - name: Build all variants
         run: |
@@ -59,10 +86,10 @@ jobs:
           du -h --max-depth=1 ~/.gradle/caches | sort -hr
 
           echo "=== Project Gradle Cache ==="
-          du -h --max-depth=2 .gradle | sort -hr | head -40
+          du -h --max-depth=2 .gradle | sort -hr | sed -n '1,40p'
 
           echo "=== Largest Gradle Cache Directories ==="
-          du -h --max-depth=3 ~/.gradle/caches | sort -hr | head -50
+          du -h --max-depth=3 ~/.gradle/caches | sort -hr | sed -n '1,50p'
 
       - name: List generated artifacts
         run: |
