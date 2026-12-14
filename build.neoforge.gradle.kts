@@ -1,7 +1,7 @@
 import dev.kikugie.stonecutter.controller.task.StonecutterTaskMutexService
 
 plugins {
-    id("net.neoforged.moddev") version "2.0.148"
+    alias(libs.plugins.neoforge)
 }
 
 // Shared build configuration

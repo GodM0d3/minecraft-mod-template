@@ -3,8 +3,8 @@
 import hashlib
 import json
 import os
-from pathlib import Path
 import tomllib
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = (
@@ -23,6 +23,7 @@ RESOURCES = {
 
 def cache_keys(root):
     config = tomllib.loads((root / "stonecutter.properties.toml").read_text("utf-8"))
+    catalog = tomllib.loads((root / "gradle/libs.versions.toml").read_text("utf-8"))
     common = {path: (root / path).read_text("utf-8") for path in COMMON}
     for loader, resource in RESOURCES.items():
         features = config["features"]
@@ -32,7 +33,9 @@ def cache_keys(root):
         inputs = {
             "common": common,
             "build": (root / f"build.{loader}.gradle.kts").read_text("utf-8"),
-            "access": (root / "src/main/resources" / resource).read_text("utf-8") if enabled else None,
+            "access": (root / "src/main/resources" / resource).read_text("utf-8")
+            if enabled
+            else None,
             "mixins": features["mixins"],
             "mixinextras": features["mixinextras"],
             "targets": targets,
@@ -42,7 +45,9 @@ def cache_keys(root):
         if loader == "fabric" and targets:
             inputs["modules"] = features["fabric_api_modules"]
             inputs["loader"] = config["deps"]["fabric_loader"]
-            inputs["loomx"] = config["loomx"]
+            inputs["loom"] = catalog["versions"]["loom"]
+        elif loader in catalog["plugins"]:
+            inputs["plugin"] = catalog["plugins"][loader]
         payload = json.dumps(inputs, sort_keys=True).encode()
         yield f"{loader}={hashlib.sha256(payload).hexdigest()}"
 

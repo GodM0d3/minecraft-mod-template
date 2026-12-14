@@ -1,3 +1,8 @@
+plugins {
+    alias(libs.plugins.loom) apply false
+    alias(libs.plugins.loomRemap) apply false
+}
+
 stonecutter active "26.3-fabric"
 
 // See https://stonecutter.kikugie.dev/wiki/config/params

@@ -39,6 +39,16 @@ Run `./gradlew buildAndCollect` and then `python3 .github/scripts/validate-jars.
 with Python 3.11 or newer. The validator checks the assembled archives without
 starting Minecraft.
 
+## Dependency updates
+
+Dependabot checks on Mondays at 06:00 Europe/Berlin. It groups GitHub Actions
+updates and proposes separate updates for the Gradle wrapper, Stonecutter,
+Fabric Loom, ForgeGradle and NeoForge ModDev. Both Loom plugins share one
+version in `gradle/libs.versions.toml`, which also defines the ForgeGradle and
+ModDev plugin versions. Stonecutter stays in `settings.gradle.kts`.
+Manage Minecraft, loader and Fabric API versions in `stonecutter.properties.toml`.
+Review the CI results for all targets before merging each update.
+
 ## Useful links
 - [Stonecutter beginner's guide](https://stonecutter.kikugie.dev/wiki/start/): *spoiler: you* ***need*** *to understand how it works!*
 - [Fabric Discord server](https://discord.gg/v6v4pMv): for mod development help.

@@ -1,6 +1,6 @@
 plugins {
     java
-    id("net.minecraftforge.gradle") version "7.0.41"
+    alias(libs.plugins.forge)
     id("net.minecraftforge.renamer") version "1.1.2"
     id("net.minecraftforge.jarjar") version "0.2.3"
 }
