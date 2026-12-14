@@ -38,3 +38,9 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# Logs
+*.log
+
+# Minecraft crash reports
+crash-reports/

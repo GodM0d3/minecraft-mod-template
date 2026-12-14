@@ -63,7 +63,7 @@ dependencies {
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
     modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
     fapi("fabric-lifecycle-events-v1", "fabric-resource-loader-v0", "fabric-content-registries-v0", "fabric-registry-sync-v0")
-    }
+}
 
 loom {
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
@@ -90,8 +90,7 @@ tasks {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
             "minecraft" to sc.properties["mod.mc_compat"],
-            "loader" to Regex("\\d+\\.\\d+")
-                .find(sc.properties["deps.fabric_loader"])!!.value
+            "loader" to sc.properties["deps.fabric_loader"]
         )
 
         inputs.properties(props)
