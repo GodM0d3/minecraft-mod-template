@@ -47,6 +47,7 @@ deps.fabric_api = "0.116.17+1.21.1"
 
 [neoforge."1.21.1"]
 mod.mc_compat = "[1.21, 1.21.1]"
+mod.neo_compat = "[21.1.265,)"
 deps.neo_loader = "21.1.265"
 
 
@@ -62,6 +63,7 @@ deps.fabric_api = "0.141.6+1.21.11"
 
 [neoforge."1.21.11"]
 mod.mc_compat = "[1.21.11]"
+mod.neo_compat = "[21.11.48,)"
 deps.neo_loader = "21.11.48"
 
 
@@ -77,6 +79,7 @@ deps.fabric_api = "0.161.0+26.2"
 
 [neoforge."26.2"]
 mod.mc_compat = "[26.2, 26.3)"
+mod.neo_compat = "[26.2.0.93,)"
 deps.neo_loader = "26.2.0.93"
 
 
@@ -92,6 +95,7 @@ deps.fabric_api = "0.165.2+26.3"
 
 [neoforge."26.3"]
 mod.mc_compat = "[26.3, 26.4)"
+mod.neo_compat = "[26.3.0.101,)"
 deps.neo_loader = "26.3.0.101"
 
 [forge."26.3"]
@@ -113,6 +117,7 @@ deps.fabric_api = "0.169.3+26.4"
 
 [neoforge."26.4"]
 mod.mc_compat = "[26.4, 26.5)"
+mod.neo_compat = "[26.4.0.4-beta,)"
 deps.neo_loader = "26.4.0.4-beta"
 
 [forge."26.4"]

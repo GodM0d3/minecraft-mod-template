@@ -43,6 +43,7 @@ val mixinRefmapOverride = getProperty("mixin.refmap")
 
 
 // Project version
+group = requiredProperty("mod.group")
 version = "$modVersion+$minecraftVersion"
 
 // Archive naming

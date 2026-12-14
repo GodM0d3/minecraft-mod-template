@@ -90,6 +90,7 @@ tasks {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
             "minecraft" to sc.properties["mod.mc_compat"],
+            "neoforge" to sc.properties["mod.neo_compat"],
             "icon_property" to
                 if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
         )
