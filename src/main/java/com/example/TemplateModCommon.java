@@ -18,7 +18,7 @@ public class TemplateModCommon {
     public static final String MINECRAFT = /*$ minecraft*/"26.3";
     
     public static void init() {
-        LOGGER.info("Initializing {} {}", MOD_ID, VERSION);
+        LOGGER.info("Initializing: {} {}", MOD_ID, VERSION);
 
         //? if !release
         LOGGER.warn("I'm still a template!");
