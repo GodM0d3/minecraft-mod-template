@@ -2,6 +2,29 @@ name: Runtime Tests
 
 on:
   workflow_dispatch:
+    inputs:
+      loader:
+        type: choice
+        options: [all, fabric, forge, neoforge]
+        default: all
+        description: Mod loader
+      minecraft:
+        type: string
+        default: all
+        description: Minecraft version (all or one version, e.g. 1.21.1)
+      timeout:
+        type: number
+        default: 300
+        description: Startup timeout per server in seconds (60-600)
+      accept_eula:
+        type: boolean
+        default: false
+        description: I accept the Minecraft EULA (https://aka.ms/MinecraftEULA)
+  workflow_call:
+    inputs:
+      accept_eula:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -9,6 +32,59 @@ permissions:
 jobs:
   runtime-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
-      - name: Placeholder
-        run: echo "Runtime tests not implemented yet"
+      - name: Require explicit Minecraft EULA acceptance
+        if: ${{ !inputs.accept_eula }}
+        run: |
+          echo "::error::Minecraft EULA acceptance is required (https://aka.ms/MinecraftEULA)."
+          exit 1
+
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Select targets
+        env:
+          LOADER: ${{ inputs.loader || 'all' }}
+          MINECRAFT: ${{ inputs.minecraft || 'all' }}
+          START_TIMEOUT: ${{ inputs.timeout || 300 }}
+        run: python3 .github/scripts/runtime-tests.py --plan
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and validate production JARs
+        run: |
+          ./gradlew buildAndCollect --build-cache --stacktrace --console=plain
+          python3 .github/scripts/validate-jars.py --stage "$RUNNER_TEMP/runtime-jars"
+
+      - name: Start selected dedicated servers sequentially
+        env:
+          ACCEPT_EULA: ${{ inputs.accept_eula }}
+        run: python3 .github/scripts/runtime-tests.py
+
+      - name: Upload failed server logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: runtime-failures
+          path: ${{ runner.temp }}/runtime-failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Runtime summary
+        if: always()
+        run: |
+          if [[ -s "$RUNNER_TEMP/runtime-summary.md" ]]; then
+            cat "$RUNNER_TEMP/runtime-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No servers tested. See the failed setup step." >> "$GITHUB_STEP_SUMMARY"
+          fi
