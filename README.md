@@ -70,6 +70,52 @@ ModDev plugin versions. Stonecutter stays in `settings.gradle.kts`.
 Manage Minecraft, loader and Fabric API versions in `stonecutter.properties.toml`.
 Review the CI results for all targets before merging each update.
 
+## Releases
+
+Use **Actions → Release → Run workflow**. A push never publishes a release.
+Set `mod.version` in `stonecutter.properties.toml` and add a matching
+`## 1.2.3` section to `CHANGELOG.md` without a leading v. Use a distinct
+version for every alpha, beta and stable release, such as `1.2.3-beta.1`.
+
+1. Select the destinations. Each selected destination must also be enabled
+   under `[publishing.<destination>]`. Only GitHub is enabled by default.
+2. Leave **Dry run** checked for the first run. Accept the Minecraft EULA
+   only if you agree. The workflow builds, validates and starts every configured
+   server. Inspect the summary and the seven-day Actions artifact containing
+   the tested production JARs and `SHA256SUMS`. Dry runs skip the publishing
+   job, credentials and remote API checks.
+3. Before publishing, replace the example mod ID and changelog. Configure the
+   GitHub environment `release` under **Settings → Environments**. Restrict it
+   to `main` and configure required reviewers if available. Without reviewers,
+   publishing starts automatically after successful tests on a real run.
+4. Dispatch again on `main`, uncheck **Dry run** and enter the exact version
+   in `confirm_version`. This run tests its own commit. The publishing job
+   verifies the checksums from that run and uploads the same files without
+   rebuilding. GitHub creates tag `v<version>` and marks alpha/beta as prereleases.
+
+Store tokens as environment secrets. Never put credentials in the TOML file.
+
+| Destination | TOML setting in addition to enabled | Credentials |
+| --- | --- | --- |
+| GitHub | None | Automatic workflow token |
+| Modrinth | `project_id` (project ID, not slug) | `MODRINTH_TOKEN` with version creation and project read access |
+| CurseForge | Numeric `project_id` as a string | `CURSEFORGE_TOKEN` (upload token) |
+| GitHub Packages | Maven `repository = "github"` | Automatic workflow token |
+| External Maven | HTTPS deployment URL in `repository` | `MAVEN_USERNAME` and `MAVEN_PASSWORD` with read and deploy access |
+
+Modrinth and CurseForge use `mod.mc_releases` for supported Minecraft
+versions and mark Fabric API as required when Fabric API modules are enabled.
+Maven publishes one standalone JAR with a generated minimal POM per target
+using `<mod.group>:<mod.id>-<loader>-<minecraft>:<mod.version>`. Set your
+own group first. Repositories requiring signing or staging need extra setup.
+
+Uploads run sequentially and stop on error. Earlier uploads remain published.
+Check the summary and the destination before retrying, especially on CurseForge
+where this workflow does not look up existing files. Select only missing
+destinations. For a single external upload, deselect GitHub and enter a
+`variant` such as `fabric-1.21.1`. All targets are still tested. An existing
+GitHub tag blocks creation. Check for a draft release after an interrupted upload.
+
 ## Useful links
 - [Stonecutter beginner's guide](https://stonecutter.kikugie.dev/wiki/start/): *spoiler: you* ***need*** *to understand how it works!*
 - [Fabric Discord server](https://discord.gg/v6v4pMv): for mod development help.

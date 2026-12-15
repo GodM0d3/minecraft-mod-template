@@ -181,7 +181,7 @@ def run():
                     )
                     command = install(folder, env, loader, mc, version, deps)
                     start(folder, env, command, settings["timeout"], loader)
-                except Exception as error:
+                except Exception as error:  # noqa: BLE001
                     failed += 1
                     result = "Failed"
                     print(f"::error::{loader} {mc}: {error}")

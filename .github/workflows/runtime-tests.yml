@@ -22,15 +22,26 @@ on:
         description: I accept the Minecraft EULA (https://aka.ms/MinecraftEULA)
   workflow_call:
     inputs:
+      release_options:
+        type: string
+        default: ''
       accept_eula:
         required: true
         type: boolean
+    outputs:
+      manifest_hash:
+        value: ${{ jobs.runtime-tests.outputs.manifest_hash }}
+      bundle:
+        value: ${{ jobs.runtime-tests.outputs.bundle }}
 
 permissions:
   contents: read
 
 jobs:
   runtime-tests:
+    outputs:
+      manifest_hash: ${{ steps.package.outputs.manifest_hash }}
+      bundle: ${{ steps.package.outputs.bundle }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -43,6 +54,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      - name: Check release configuration
+        if: inputs.release_options != ''
+        env:
+          RELEASE_OPTIONS: ${{ inputs.release_options }}
+        run: python3 .github/scripts/release.py plan
 
       - name: Select targets
         env:
@@ -71,6 +88,22 @@ jobs:
         env:
           ACCEPT_EULA: ${{ inputs.accept_eula }}
         run: python3 .github/scripts/runtime-tests.py
+
+      - name: Prepare tested release files
+        id: package
+        if: inputs.release_options != ''
+        env:
+          RELEASE_OPTIONS: ${{ inputs.release_options }}
+        run: python3 .github/scripts/release.py package
+
+      - name: Keep tested production JARs and checksums
+        if: inputs.release_options != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.bundle }}
+          path: ${{ runner.temp }}/runtime-jars/
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Upload failed server logs
         if: failure()

@@ -44,6 +44,23 @@ icon = true
 # Artifacts
 sources_jar = true
 
+# Release destinations must also be selected at dispatch time.
+[publishing.github]
+enabled = true
+
+[publishing.modrinth]
+enabled = false
+project_id = ""
+
+[publishing.curseforge]
+enabled = false
+project_id = ""
+
+[publishing.maven]
+enabled = false
+# Use "github" for this repository's GitHub Packages registry or an HTTPS Maven URL.
+repository = ""
+
 # Each loader pin is both the compile dependency and the runtime minimum.
 # Minecraft 1.20.1
 
