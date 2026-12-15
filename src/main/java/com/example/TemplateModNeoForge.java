@@ -4,24 +4,11 @@ package com.example;
 /*import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-
-import static com.example.TemplateModCommon.*;
 
 @Mod(TemplateModCommon.MOD_ID)
 public class TemplateModNeoForge {
     public TemplateModNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         TemplateModCommon.init();
-
-        //? if access_test {
-        NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
-            LOGGER.debug(
-                "Access Transformer test: tickCount = {}",
-                event.getServer().tickCount
-            );
-        });
-        //?}
     }
 }
 *///?}

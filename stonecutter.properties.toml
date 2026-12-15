@@ -20,26 +20,21 @@ mod.mixin_config = "template.mixins.json"
 [features]
 
 # Mixins
-mixins = true
-mixinextras = true
+mixins = false
+mixinextras = false
 
 # Access modification
-class_tweaker = true
-access_transformer = true
+class_tweaker = false
+access_transformer = false
 
 # Fabric initialization
 fabric_entrypoint = true
 
 # Fabric API modules
-fabric_api_modules = [
-    "fabric-lifecycle-events-v1",
-    "fabric-resource-loader-v0",
-    "fabric-content-registries-v0",
-    "fabric-registry-sync-v0"
-]
+fabric_api_modules = []
 
 # Resources
-icon = true
+icon = false
 
 # Artifacts
 sources_jar = true

@@ -38,7 +38,7 @@ fun checkResource(path: String) {
 if (mixins) checkResource(requiredProperty("mod.mixin_config"))
 if (flags.getValue("icon")) checkResource("icon.png")
 if (modLoader == "fabric") {
-    if (flags.getValue("class_tweaker")) checkResource("template.ct")
+    if (flags.getValue("class_tweaker")) checkResource("$modId.ct")
 } else if (flags.getValue("access_transformer")) {
     checkResource("META-INF/$modLoader.accesstransformer.cfg")
 }
@@ -116,10 +116,9 @@ rootProject.tasks.named<Copy>("buildAndCollect") {
     }
 }
 
-// Keep disabled example classes out of compilation and source archives.
+// Keep disabled features out of compilation and source archives.
 val disabledSources = buildList {
     if (!mixins) add("**/mixin/**")
-    if (!flags.getValue("mixinextras")) add("**/MixinExtrasTest.java")
     if (!flags.getValue("fabric_entrypoint")) add("**/TemplateModFabric.java")
 }
 tasks.named<JavaCompile>("compileJava") { exclude(disabledSources) }
@@ -137,7 +136,6 @@ tasks.named<ProcessResources>("processResources") {
         exclude("*.mixins.json")
         return@named
     }
-    val extras = flags.getValue("mixinextras")
     val mixinJava =
         "JAVA_${mixinJavaOverride ?: requiredJava.majorVersion}"
 
@@ -154,9 +152,6 @@ tasks.named<ProcessResources>("processResources") {
             "refmap" to mixinRefmap
         )
 
-        if (!extras) filter { line: String ->
-            if (line.trim() == "\"MixinExtrasTest\",") null else line
-        }
         if (mixinRefmap.isEmpty()) {
             filter { line: String ->
                 if (line.trim() == "\"refmap\": \"\",") null

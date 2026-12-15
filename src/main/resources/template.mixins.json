@@ -4,11 +4,7 @@
   "minVersion": "0.8.5",
   "compatibilityLevel": "${java}",
   "refmap": "${refmap}",
-  "mixins": [
-    "ExampleMixin",
-    "MixinExtrasTest",
-    "MinecraftServerAccessor"
-  ],
+  "mixins": [],
   "injectors": {
     "defaultRequire": 1
   }

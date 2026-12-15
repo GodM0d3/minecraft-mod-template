@@ -15,7 +15,7 @@ COMMON = (
     "settings.gradle.kts",
 )
 RESOURCES = {
-    "fabric": "template.ct",
+    "fabric": "{id}.ct",
     "forge": "META-INF/forge.accesstransformer.cfg",
     "neoforge": "META-INF/neoforge.accesstransformer.cfg",
 }
@@ -40,7 +40,7 @@ def cache_keys(root):
         inputs = {
             "common": common,
             "build": (root / f"build.{loader}.gradle.kts").read_text("utf-8"),
-            "access": (root / "src/main/resources" / resource).read_text("utf-8")
+            "access": (root / "src/main/resources" / resource.format(id=config["mod"]["id"])).read_text("utf-8")
             if enabled
             else None,
             "mixins": features["mixins"],

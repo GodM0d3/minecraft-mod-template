@@ -17,7 +17,7 @@
   "icon": "icon.png",
   "entrypoints": {"main": ["com.example.TemplateModFabric"]},
   "mixins": ["${mixin_config}"],
-  "accessWidener": "template.ct",
+  "accessWidener": "${id}.ct",
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}"

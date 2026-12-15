@@ -20,12 +20,6 @@ require(apiModules.distinct().size == apiModules.size && apiModules.all { it.mat
     "features.fabric_api_modules must contain unique Fabric module IDs: $apiModules"
 }
 
-val exampleSources = rootProject.file("src/example/java")
-val lifecycleExample = enabledFeature("fabric_entrypoint") && enabledFeature("class_tweaker") &&
-    "fabric-lifecycle-events-v1" in apiModules &&
-    exampleSources.resolve("com/example/ClassTweakerExample.java").isFile
-if (lifecycleExample) sourceSets.main { java.srcDir(exampleSources) }
-
 // This can be used for publishing on Modrinth and Curseforge
 val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
     ?.asList().orEmpty().map { it.toString() }
@@ -80,7 +74,7 @@ dependencies {
 loom {
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json") // Useful for interface injection
     if (enabledFeature("class_tweaker")) accessWidenerPath = sc.process(
-        rootProject.file("src/main/resources/template.ct"),
+        rootProject.file("src/main/resources/${sc.properties["mod.id"]}.ct"),
         "build/processed.ct"
     )
 
@@ -114,8 +108,6 @@ tasks {
             ",\n    \"$id\": \">=${requireNotNull(dependency.version)}\""
         }
         inputs.properties(props)
-        val example = lifecycleExample
-        inputs.property("lifecycleExample", example)
         inputs.property("moduleFields", moduleFields)
         filesMatching("fabric.mod.json") {
             expand(props)
@@ -123,8 +115,6 @@ tasks {
                 val key = line.trim().substringBefore(':').trim('"')
                 when (key) {
                     in omit -> null
-                    "entrypoints" -> if (example)
-                        line.replace("]", ", \"com.example.ClassTweakerExample\"]") else line
                     "minecraft" -> line + moduleFields
                     else -> line
                 }

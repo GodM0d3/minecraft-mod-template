@@ -1,9 +1,33 @@
 # Stonecutter Fabric, Forge & NeoForge template
 
+## Start a new mod
+
+Run the one-time setup in a fresh copy before opening Gradle. Use Python
+3.11 or newer. No packages, network access or Git credentials are required.
+
+```powershell
+python scripts/init-template.py --dry-run
+python scripts/init-template.py
+```
+
+For noninteractive setup, pass the values directly.
+
+```powershell
+python scripts/init-template.py --name "No Lightning Fires" --id nolightningfires --package io.github.username.nolightningfires --author Username --version 1.0.0
+```
+
+The script derives a Java class prefix from the display name. Override it with
+`--prefix`. Use `--description` for the mod description. The initial Maven
+group matches the Java package. The license stays CC0-1.0 unless you provide
+both `--license` and `--license-file`. Review the changes before committing.
+The setup leaves all Minecraft versions, loader targets and workflows in place.
+
 ## Optional features
 
-Edit the global `[features]` table in `stonecutter.properties.toml`. The checked-in
-configuration enables all examples. For a minimal Mixin mod, replace that table with
+Edit the global `[features]` table in `stonecutter.properties.toml`. The default
+project contains shared initialization and three loader entrypoints. Fabric API,
+Mixins, access changes and the icon are disabled. The [examples](examples/)
+are reference files outside the source sets. For a minimal Mixin mod, use
 
 ```toml
 [features]
@@ -17,16 +41,16 @@ icon = false
 sources_jar = false
 ```
 
-Keep the loader metadata and replace the example mixins with your own. Keep the
-Forge and NeoForge mod classes for those targets. The Fabric entrypoint can be
-removed when disabled. Delete `src/example` to remove the optional Fabric lifecycle
-demo independently of the selected modules.
+Add your classes under the `mixin` package and list them in the JSON file named
+by `mod.mixin_config` before enabling Mixins. Keep the Forge and NeoForge mod
+classes for those targets. The Fabric entrypoint can be removed when disabled.
+Keep the common initialization log used by the runtime smoke tests.
 
 | Setting | Effect |
 | --- | --- |
 | `mixins` | Registers the configured mixin JSON. Disabling it excludes Java sources under `mixin/` and skips legacy refmap generation. |
-| `mixinextras` | Requires mixins. Enables the example and embeds MixinExtras on legacy Forge. Loaders may also provide it themselves. |
-| `class_tweaker` | Enables Fabric's `template.ct`. |
+| `mixinextras` | Requires mixins. Embeds MixinExtras on legacy Forge. Loaders may also provide it themselves. |
+| `class_tweaker` | Enables Fabric's `<mod.id>.ct`. |
 | `access_transformer` | Enables each Forge and NeoForge access transformer. |
 | `fabric_entrypoint` | Registers the Fabric main initializer. |
 | `fabric_api_modules` | Lists Fabric API module IDs for Gradle and the mod metadata. An empty list needs no Fabric API version. |
