@@ -62,6 +62,8 @@ def install(folder, env, loader, mc, version, deps):
     ]
     (jar,) = [path for path in jars if path.is_file()]
     shutil.copyfile(jar, mods / jar.name)
+    shutil.copyfile(TEMP / "mod-probe.jar", folder / "mod-probe.jar")
+    probe = f"-javaagent:mod-probe.jar={loader}"
 
     if loader == "fabric":
         if FEATURES["fabric_api_modules"]:
@@ -75,7 +77,7 @@ def install(folder, env, loader, mc, version, deps):
             f"https://meta.fabricmc.net/v2/versions/loader/{mc}/{version}/1.1.2/server/jar",
             "server.jar",
         )
-        return ["java", "-Xmx2G", "-jar", "server.jar", "nogui"]
+        return ["java", "-Xmx2G", probe, "-jar", "server.jar", "nogui"]
 
     if loader == "forge":
         coord = f"{mc}-{version}"
@@ -93,8 +95,28 @@ def install(folder, env, loader, mc, version, deps):
             timeout=480,
             check=True,
         )
-    (folder / "user_jvm_args.txt").write_text("-Xmx2G\n")
+    (folder / "user_jvm_args.txt").write_text(f"-Xmx2G\n{probe}\n")
     return ["bash", "run.sh", "nogui"]
+
+
+def check_registration(folder, process, loader):
+    request = folder / "probe.request"
+    result = folder / "probe.result"
+    request.with_suffix(".id").write_text(MOD["id"], encoding="utf-8")
+    request.with_suffix(".id").replace(request)
+    deadline = time.monotonic() + 15
+    while not result.is_file():
+        if process.poll() is not None:
+            raise RuntimeError("Server exited during the loader registry check")
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"{loader} registry probe did not respond")
+        time.sleep(0.1)
+    reply = result.read_text(encoding="utf-8")
+    if reply != f"version {MOD['version']}":
+        raise RuntimeError(
+            f"Expected {MOD['id']} {MOD['version']} in {loader} registry, got {reply}"
+        )
+    print(f"Verified {MOD['id']} {MOD['version']} in {loader} registry", flush=True)
 
 
 def start(folder, env, command, timeout, loader):
@@ -127,7 +149,10 @@ def start(folder, env, command, timeout, loader):
                 if time.monotonic() >= deadline:
                     raise TimeoutError(f"Startup exceeded {timeout}s")
                 time.sleep(1)
-            process.communicate(b"stop\n", timeout=90)
+            try:
+                check_registration(folder, process, loader)
+            finally:
+                process.communicate(b"stop\n", timeout=90)
             output += reader.read()
             if process.returncode or "Stopping server" not in output:
                 raise RuntimeError(f"Unclean shutdown (code {process.returncode})")
@@ -140,11 +165,6 @@ def start(folder, env, command, timeout, loader):
                 process.wait()
             process.stdin.close()
 
-    marker = f"Initializing {MOD['id']} {MOD['version']}"
-    if loader == "fabric" and not FEATURES["fabric_entrypoint"]:
-        marker = f"- {MOD['id']} {MOD['version']}"
-    if marker not in output:
-        raise RuntimeError(f"Missing mod log entry: {marker}")
     if re.search(
         r"Mixin apply failed|MixinTransformerError|MixinApplyError|InvalidMixinException",
         output,

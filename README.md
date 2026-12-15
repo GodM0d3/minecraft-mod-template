@@ -44,7 +44,15 @@ sources_jar = false
 Add your classes under the `mixin` package and list them in the JSON file named
 by `mod.mixin_config` before enabling Mixins. Keep the Forge and NeoForge mod
 classes for those targets. The Fabric entrypoint can be removed when disabled.
-Keep the common initialization log used by the runtime smoke tests.
+
+## Runtime smoke tests
+
+After server startup a test-only Java agent queries the active loader for
+the configured mod ID and version. This works without mod log messages or
+a Fabric entrypoint. The probe runs outside the mods directory and stays
+out of release artifacts. Missing registrations, version mismatches and
+probe errors fail the target. Server readiness, shutdown, crash reports and
+Mixin errors are checked separately. Registration does not prove gameplay behavior.
 
 | Setting | Effect |
 | --- | --- |

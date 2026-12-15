@@ -82,6 +82,13 @@ jobs:
           ./gradlew buildAndCollect --build-cache --stacktrace --console=plain
           python3 .github/scripts/validate-jars.py --stage "$RUNNER_TEMP/runtime-jars"
 
+      - name: Prepare isolated loader registry probe
+        run: |
+          mkdir "$RUNNER_TEMP/probe-classes"
+          javac --release 17 -d "$RUNNER_TEMP/probe-classes" .github/scripts/ModProbe.java
+          printf 'Premain-Class: runtimetest.ModProbe\n\n' > "$RUNNER_TEMP/probe.mf"
+          jar --create --file "$RUNNER_TEMP/mod-probe.jar" --manifest "$RUNNER_TEMP/probe.mf" -C "$RUNNER_TEMP/probe-classes" .
+
       - name: Start selected dedicated servers sequentially
         env:
           ACCEPT_EULA: ${{ inputs.accept_eula }}
