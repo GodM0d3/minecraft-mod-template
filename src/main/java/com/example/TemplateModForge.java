@@ -20,7 +20,7 @@ public class TemplateModForge {
 
     //? if access_test {
     private void onServerStarted(ServerStartedEvent event) {
-        LOGGER.info(
+        LOGGER.debug(
             "Access Transformer test: tickCount = {}",
             event.getServer().tickCount
         );

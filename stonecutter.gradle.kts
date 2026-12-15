@@ -23,7 +23,6 @@ stonecutter parameters {
     swaps["mod_version"] = "\"${properties["mod.version"]}\";"
     swaps["minecraft"] = "\"${current.version}\";"
     
-    constants["release"] = properties["mod.id"] != "template"
     constants["access_test"] = properties["features.access_transformer"].toBoolean()
     targets["fapi"] = properties.getOrNull("deps.fabric_api") ?: "0"
 

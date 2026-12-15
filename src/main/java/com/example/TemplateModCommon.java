@@ -19,9 +19,6 @@ public class TemplateModCommon {
     
     public static void init() {
         LOGGER.info("Initializing {} {}", MOD_ID, VERSION);
-
-        //? if !release
-        LOGGER.warn("I'm still a template!");
     }
     
     /**

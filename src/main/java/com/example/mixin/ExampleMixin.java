@@ -12,17 +12,19 @@ public class ExampleMixin {
 
     @Inject(method = "loadLevel", at = @At("HEAD"))
     private void init(CallbackInfo info) {
-        TemplateModCommon.LOGGER.info("ExampleMixin executed!");
+        if (!TemplateModCommon.LOGGER.isDebugEnabled()) return;
+
+        TemplateModCommon.LOGGER.debug("ExampleMixin executed!");
 
         MinecraftServerAccessor accessor =
             (MinecraftServerAccessor) (Object) this;
 
-        TemplateModCommon.LOGGER.info(
+        TemplateModCommon.LOGGER.debug(
             "Mixin Accessor test: tickCount = {}",
             accessor.template$getTickCount()
         );
 
-        TemplateModCommon.LOGGER.info(
+        TemplateModCommon.LOGGER.debug(
             "Mixin Invoker test: tickCount = {}",
             accessor.template$invokeGetTickCount()
         );

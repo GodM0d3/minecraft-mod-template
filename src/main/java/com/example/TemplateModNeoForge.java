@@ -15,9 +15,8 @@ public class TemplateModNeoForge {
         TemplateModCommon.init();
 
         //? if access_test {
-        // Test access transformation
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> {
-            LOGGER.info(
+            LOGGER.debug(
                 "Access Transformer test: tickCount = {}",
                 event.getServer().tickCount
             );

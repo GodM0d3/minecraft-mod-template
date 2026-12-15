@@ -8,7 +8,7 @@ public class ClassTweakerExample implements ModInitializer {
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(server ->
-            TemplateModCommon.LOGGER.info("Class Tweaker test: tickCount = {}", server.tickCount)
+            TemplateModCommon.LOGGER.debug("Class Tweaker test: tickCount = {}", server.tickCount)
         );
     }
 }

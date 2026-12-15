@@ -15,7 +15,7 @@ public class MixinExtrasTest {
     )
     private int template$testMixinExtras(int original) {
         if (original == 0) {
-            TemplateModCommon.LOGGER.info(
+            TemplateModCommon.LOGGER.debug(
                 "MixinExtras test successful!"
             );
         }
