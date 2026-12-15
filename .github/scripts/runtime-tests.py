@@ -31,6 +31,11 @@ def plan():
         for mc in CONFIG.get(loader, {})
         if os.environ["MINECRAFT"].strip() in ("all", mc)
     ]
+    if os.environ.get("RELEASE_PLAN"):
+        requested = set(json.loads(os.environ["RELEASE_PLAN"])["tests"])
+        targets = [(loader, mc) for loader, mc in targets if f"{loader}-{mc}" in requested]
+        if len(targets) != len(requested):
+            sys.exit("Unknown target in release plan")
     if not targets:
         sys.exit(
             "No matching loader and Minecraft version in stonecutter.properties.toml"

@@ -80,10 +80,9 @@ version for every alpha, beta and stable release, such as `1.2.3-beta.1`.
 1. Select the destinations. Each selected destination must also be enabled
    under `[publishing.<destination>]`. Only GitHub is enabled by default.
 2. Leave **Dry run** checked for the first run. Accept the Minecraft EULA
-   only if you agree. The workflow builds, validates and starts every configured
-   server. Inspect the summary and the seven-day Actions artifact containing
-   the tested production JARs and `SHA256SUMS`. Dry runs skip the publishing
-   job, credentials and remote API checks.
+   only if you agree. Inspect the inventory summary and, if tests ran, the
+   seven-day Actions artifact containing tested JARs and `SHA256SUMS`.
+   Dry runs query the selected registries with read access and skip publishing.
 3. Before publishing, replace the example mod ID and changelog. Configure the
    GitHub environment `release` under **Settings → Environments**. Restrict it
    to `main` and configure required reviewers if available. Without reviewers,
@@ -93,7 +92,33 @@ version for every alpha, beta and stable release, such as `1.2.3-beta.1`.
    verifies the checksums from that run and uploads the same files without
    rebuilding. GitHub creates tag `v<version>` and marks alpha/beta as prereleases.
 
-Store tokens as environment secrets. Never put credentials in the TOML file.
+### Selecting releases
+
+| Minecraft | Loader | Mode | Result |
+| --- | --- | --- | --- |
+| `26.4` | `all` | `missing` | Add missing 26.4 files for every configured loader |
+| `all` | `all` | `missing` | Fill every gap for the current mod version |
+| `all` | `fabric` | `selected` | Test all Fabric targets and upload only missing files |
+
+The default `missing` mode skips the build if all files are present. Otherwise
+Gradle builds and validates the whole project. Only variants missing from at
+least one selected destination start a server, once per variant. The
+`selected` mode always tests the entire selection. Neither mode replaces files.
+When adding ports to an existing GitHub release, keep the same mod version.
+The tag and release notes stay unchanged. The checksum asset name records
+the source commit for that batch. Immutable releases cannot be extended.
+
+### Credentials
+
+Store upload credentials as environment secrets in `release`. Never put
+credentials in the TOML file. The inventory runs before environment approval.
+Supply separate **repository secrets** for read access where needed.
+
+- CurseForge requires `CURSEFORGE_API_KEY` for its REST file listing.
+- Private Modrinth projects can use `MODRINTH_READ_TOKEN`.
+- Private external Maven repositories need `MAVEN_READ_USER` and
+  `MAVEN_READ_PASSWORD`. Use a read-only account.
+- GitHub releases and GitHub Packages use the workflow token.
 
 | Destination | TOML setting in addition to enabled | Credentials |
 | --- | --- | --- |
@@ -110,11 +135,12 @@ using `<mod.group>:<mod.id>-<loader>-<minecraft>:<mod.version>`. Set your
 own group first. Repositories requiring signing or staging need extra setup.
 
 Uploads run sequentially and stop on error. Earlier uploads remain published.
-Check the summary and the destination before retrying, especially on CurseForge
-where this workflow does not look up existing files. Select only missing
-destinations. For a single external upload, deselect GitHub and enter a
-`variant` such as `fabric-1.21.1`. All targets are still tested. An existing
-GitHub tag blocks creation. Check for a draft release after an interrupted upload.
+Before retrying in `missing` mode, check for draft releases and pending
+moderation. Only files visible to the read APIs can be detected. Keep the
+template's filenames for GitHub and CurseForge. Modrinth also recognizes
+`<version>+<loader>-<minecraft>` and Maven uses the coordinates above.
+If a tested file differs from an available remote checksum the workflow
+warns and preserves the published file. Use a new version for code changes.
 
 ## Useful links
 - [Stonecutter beginner's guide](https://stonecutter.kikugie.dev/wiki/start/): *spoiler: you* ***need*** *to understand how it works!*
