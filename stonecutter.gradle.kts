@@ -37,12 +37,12 @@ stonecutter parameters {
 }
 
 // Collect production and sources JARs from all targets
-tasks.register<Copy>("buildAndCollect") {
+tasks.register<Sync>("buildAndCollect") {
     group = "build"
-    description = "Builds and collects mod JARs from all targets"
+    description = "Builds all targets and synchronizes the current mod version's JARs"
 
-    into(layout.buildDirectory.dir("libs"))
-
+    // Also remove stale files added outside Gradle when all producer tasks are up to date.
+    outputs.upToDateWhen { false }
     duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 

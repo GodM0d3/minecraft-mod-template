@@ -65,8 +65,10 @@ Mixin errors are checked separately. Registration does not prove gameplay behavi
 | `icon` | Packages and registers `icon.png`. |
 | `sources_jar` | Generates a sources archive for each target and requires it in CI. |
 
-After changing features, refresh Gradle and build into an empty collection directory.
-The collector copies files and may retain old JARs from a previous configuration.
+After changing features, refresh Gradle. `buildAndCollect` synchronizes
+`build/libs/<mod.version>/` with the current artifacts from all targets.
+It removes stale files in that directory, including disabled sources JARs.
+Keep manual files elsewhere. Other version directories are preserved.
 Run `./gradlew buildAndCollect` and then `python3 .github/scripts/validate-jars.py`
 with Python 3.11 or newer. The validator checks the assembled archives without
 starting Minecraft.

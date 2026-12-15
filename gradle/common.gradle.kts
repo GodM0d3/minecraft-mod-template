@@ -107,11 +107,14 @@ val collectArtifacts = project.files()
 
 extra["collectArtifacts"] = collectArtifacts
 
-rootProject.tasks.named<Copy>("buildAndCollect") {
-    val versionDirectory = modVersion
-
+require(modVersion.matches(Regex("[A-Za-z0-9][A-Za-z0-9._+-]*"))) {
+    "Invalid mod.version for the artifact directory: $modVersion"
+}
+val collectionDirectory = rootProject.layout.buildDirectory.dir("libs/$modVersion")
+rootProject.tasks.named<Sync>("buildAndCollect") {
+    // Scope Sync to this version so it cannot prune sibling releases.
+    into(collectionDirectory)
     from(collectArtifacts) {
-        into(versionDirectory)
         include("*.jar")
     }
 }
