@@ -1,6 +1,7 @@
 """Validate buildAndCollect output against Stonecutter targets (Python 3.11+)."""
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -24,7 +25,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def validate_mod(jar, names, loader, target, mod, features):
+def validate_mod(jar, names, loader, target, mod, features, legacy_forge):
     def read(name):
         data = jar.read(name).decode("utf-8")
         require(data.strip(), f"Empty resource: {name}")
@@ -88,7 +89,10 @@ def validate_mod(jar, names, loader, target, mod, features):
             registered = manifest.get("MixinConfigs", "").split(",") if "MixinConfigs" in manifest else []
             require("pack" in json.loads(read("pack.mcmeta")), "Missing pack metadata")
             extras = {n for n in names if n.startswith("META-INF/jarjar/mixinextras-forge-")}
-            version = target["deps"].get("mixinextras") if features["mixinextras"] else None
+            version = None
+            if legacy_forge and features["mixinextras"]:
+                version = target["deps"].get("mixinextras")
+                require(version, "Legacy Forge needs deps.mixinextras when MixinExtras is enabled")
             expected = {f"META-INF/jarjar/mixinextras-forge-{version}.jar"} if version else set()
             require(extras == expected, f"Expected embedded MixinExtras {expected}, got {extras}")
         else:
@@ -107,9 +111,11 @@ def validate_mod(jar, names, loader, target, mod, features):
         return
     mixin = json.loads(read(config))
     package = mixin["package"]
+    has_entries = False
     for side in ("mixins", "client", "server"):
         entries = mixin.get(side, [])
         require(isinstance(entries, list), f"Invalid {side} list")
+        has_entries |= bool(entries)
         for entry in entries:
             cls = f"{package}.{entry}".replace(".", "/") + ".class"
             require(cls in names, f"Missing mixin class: {cls}")
@@ -117,9 +123,13 @@ def validate_mod(jar, names, loader, target, mod, features):
     require(mixin.get("refmap") == refmap, f"Unexpected refmap, expected {refmap}")
     if refmap:
         require(isinstance(json.loads(read(refmap)), dict), "Invalid refmap")
+    if not has_entries:
+        prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING: "
+        print(f"{prefix}{Path(jar.filename).name}: Mixins enabled but {config} registers "
+              "no classes in mixins, client or server.")
 
 
-def validate(path, loader, target, mod, features, sources):
+def validate(path, loader, target, mod, features, sources, legacy_forge):
     with zipfile.ZipFile(path) as jar:
         bad = jar.testzip()
         require(bad is None, f"CRC failure: {bad}")
@@ -130,7 +140,7 @@ def validate(path, loader, target, mod, features, sources):
         if sources:
             require(any(n.endswith(".java") for n in names), "Missing Java sources")
         else:
-            validate_mod(jar, names, loader, target, mod, features)
+            validate_mod(jar, names, loader, target, mod, features, legacy_forge)
 
 
 def write_summary(path, config, variants, valid, errors):
@@ -182,15 +192,16 @@ def main():
     for loader in METADATA:
         for mc, target in config.get(loader, {}).items():
             stem = f"{mod['id']}-{loader}-{mod['version']}+{mc}"
+            legacy_forge = loader == "forge" and tuple(map(int, mc.split("."))) < (1, 20, 5)
             suffix = ""
             if loader == "forge":
-                suffix = "-all-srg" if tuple(map(int, mc.split("."))) < (1, 20, 5) else "-all"
+                suffix = "-all-srg" if legacy_forge else "-all"
             names = [stem + suffix + ".jar"]
             if features["sources_jar"]:
                 names.append(stem + "-sources.jar")
             variants[mc, loader] = names
             for index, name in enumerate(names):
-                expected[name] = (loader, target, index == 1)
+                expected[name] = (loader, target, index == 1, legacy_forge)
 
     if not expected:
         sys.exit("No configured targets")
@@ -202,9 +213,9 @@ def main():
             valid.pop(path.name, None)
             errors.append(f"Unexpected or duplicate JAR: {path}")
             continue
-        loader, target, source = spec
+        loader, target, source, legacy_forge = spec
         try:
-            validate(path, loader, target, mod, features, source)
+            validate(path, loader, target, mod, features, source, legacy_forge)
         except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError,
                 RuntimeError, zipfile.BadZipFile, zlib.error, EOFError) as exc:
             errors.append(f"{path.name}: {exc}")

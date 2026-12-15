@@ -13,6 +13,9 @@ mod.issues = ""
 
 mod.mixin_config = "template.mixins.json"
 
+# JDK for running Gradle in CI. Each Minecraft target specifies its own Java version.
+build.java = 25
+
 # ============================================================
 # Optional mod features
 # ============================================================

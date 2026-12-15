@@ -66,15 +66,7 @@ jobs:
           START_TIMEOUT: ${{ inputs.timeout || 300 }}
         run: python3 .github/scripts/runtime-tests.py --plan
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: |
-            17
-            21
-            25
-
-      - name: Setup Gradle and Minecraft caches
+      - name: Setup Java, Gradle and Minecraft caches
         uses: ./.github/actions/setup-minecraft
 
       - name: Build and validate production JARs
