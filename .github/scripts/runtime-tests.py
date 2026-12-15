@@ -9,28 +9,24 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 from pathlib import Path
+
+from mod_config import LOADERS, read_config, select
 
 TEMP = Path(os.environ["RUNNER_TEMP"])
 PLAN = TEMP / "runtime-plan.json"
-CONFIG = tomllib.loads(Path("stonecutter.properties.toml").read_text("utf-8"))
+CONFIG = read_config()
 MOD = CONFIG["mod"]
 FEATURES = CONFIG["features"]
-PINS = {"fabric": "fabric_loader", "forge": "forge_loader", "neoforge": "neo_loader"}
 
 
 def plan():
     timeout = int(os.environ["START_TIMEOUT"])
     if not 60 <= timeout <= 600:
         sys.exit("Startup timeout must be between 60 and 600 seconds")
-    targets = [
-        (loader, mc)
-        for loader in PINS
-        if os.environ["LOADER"] in ("all", loader)
-        for mc in CONFIG.get(loader, {})
-        if os.environ["MINECRAFT"].strip() in ("all", mc)
-    ]
+    targets = [(v.loader, v.minecraft) for v in select(
+        CONFIG, os.environ["LOADER"], os.environ["MINECRAFT"]
+    )]
     if os.environ.get("RELEASE_PLAN"):
         requested = set(json.loads(os.environ["RELEASE_PLAN"])["tests"])
         targets = [(loader, mc) for loader, mc in targets if f"{loader}-{mc}" in requested]
@@ -44,7 +40,9 @@ def plan():
     PLAN.write_text(json.dumps({"targets": targets, "timeout": timeout}))
 
 
-def install(folder, env, loader, mc, version, deps):
+def install(folder, env, variant, version, deps):
+    loader, mc = variant.loader, variant.minecraft
+
     def download(url, name):
         subprocess.run(
             ["curl", "-fsSL", "--retry", "2", "--max-time", "120", "-o", name, url],
@@ -55,12 +53,7 @@ def install(folder, env, loader, mc, version, deps):
 
     mods = folder / "mods"
     mods.mkdir()
-    stem = f"{MOD['id']}-{loader}-{MOD['version']}+{mc}"
-    jars = [
-        TEMP / "runtime-jars" / (stem + suffix)
-        for suffix in (".jar", "-all.jar", "-all-srg.jar")
-    ]
-    (jar,) = [path for path in jars if path.is_file()]
+    jar = TEMP / "runtime-jars" / variant.jar_name
     shutil.copyfile(jar, mods / jar.name)
     shutil.copyfile(TEMP / "mod-probe.jar", folder / "mod-probe.jar")
     probe = f"-javaagent:mod-probe.jar={loader}"
@@ -178,6 +171,7 @@ def run():
     if os.environ.get("ACCEPT_EULA") != "true":
         sys.exit("Explicit Minecraft EULA acceptance required")
     settings = json.loads(PLAN.read_text())
+    variants = {(v.loader, v.minecraft): v for v in select(CONFIG)}
     failed = 0
     with (TEMP / "runtime-summary.md").open("w") as summary:
         print(
@@ -188,8 +182,9 @@ def run():
         )
         for loader, mc in settings["targets"]:
             deps = CONFIG[loader][mc]["deps"]
-            version = deps[PINS[loader]]
-            java = CONFIG[mc]["java"]["version"]
+            variant = variants[loader, mc]
+            version = deps[LOADERS[loader].pin]
+            java = variant.java
             print(
                 f"::group::{loader} {version} / Minecraft {mc} / Java {java}",
                 flush=True,
@@ -204,7 +199,7 @@ def run():
                         JAVA_HOME=home,
                         PATH=home + "/bin:" + os.environ["PATH"],
                     )
-                    command = install(folder, env, loader, mc, version, deps)
+                    command = install(folder, env, variant, version, deps)
                     start(folder, env, command, settings["timeout"], loader)
                 except Exception as error:  # noqa: BLE001
                     failed += 1

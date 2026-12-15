@@ -11,12 +11,9 @@ import zlib
 from email.parser import Parser
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-METADATA = {
-    "fabric": "fabric.mod.json",
-    "forge": "META-INF/mods.toml",
-    "neoforge": "META-INF/neoforge.mods.toml",
-}
+from mod_config import LOADERS, ROOT, read_config, select
+
+METADATA = {key: spec.metadata for key, spec in LOADERS.items()}
 AT = "META-INF/accesstransformer.cfg"
 
 
@@ -56,7 +53,7 @@ def validate_mod(jar, names, loader, target, mod, features, legacy_forge):
         for entry in main:
             name = entry if isinstance(entry, str) else entry["value"]
             require(name.split("::")[0].replace(".", "/") + ".class" in names, f"Missing entrypoint: {name}")
-        minimum = target["deps"]["fabric_loader"]
+        minimum = target["deps"][LOADERS[loader].pin]
         require(info["depends"].get("fabricloader") == f">={minimum}",
                 f"Expected Fabric Loader >= {minimum}")
         modules = set(features["fabric_api_modules"])
@@ -80,7 +77,7 @@ def validate_mod(jar, names, loader, target, mod, features, legacy_forge):
         require(info["modId"] == mod["id"], "Wrong modId")
         deps = data["dependencies"][mod["id"]]
         minecraft = next((d["versionRange"] for d in deps if d["modId"] == "minecraft"), None)
-        minimum = target["deps"]["forge_loader" if loader == "forge" else "neo_loader"]
+        minimum = target["deps"][LOADERS[loader].pin]
         versions = [d["versionRange"] for d in deps if d["modId"] == loader]
         require(versions == [f"[{minimum},)"], f"Expected {loader} >= {minimum}, got {versions}")
         if loader == "forge":
@@ -181,7 +178,7 @@ def main():
     parser.add_argument("--summary", type=Path, help="Write a Markdown report")
     parser.add_argument("--stage", type=Path, help="Copy validated production JARs to a new directory")
     args = parser.parse_args()
-    config = tomllib.loads((ROOT / "stonecutter.properties.toml").read_text("utf-8"))
+    config = read_config()
     mod = config["mod"]
     features = config["features"]
     if features["mixinextras"] and not features["mixins"]:
@@ -189,19 +186,14 @@ def main():
     folder = args.libs / mod["version"]
     variants = {}
     expected = {}
-    for loader in METADATA:
-        for mc, target in config.get(loader, {}).items():
-            stem = f"{mod['id']}-{loader}-{mod['version']}+{mc}"
-            legacy_forge = loader == "forge" and tuple(map(int, mc.split("."))) < (1, 20, 5)
-            suffix = ""
-            if loader == "forge":
-                suffix = "-all-srg" if legacy_forge else "-all"
-            names = [stem + suffix + ".jar"]
-            if features["sources_jar"]:
-                names.append(stem + "-sources.jar")
-            variants[mc, loader] = names
-            for index, name in enumerate(names):
-                expected[name] = (loader, target, index == 1, legacy_forge)
+    for variant in select(config):
+        loader, mc = variant.loader, variant.minecraft
+        names = [variant.jar_name]
+        if features["sources_jar"]:
+            names.append(variant.sources_name)
+        variants[mc, loader] = names
+        for index, name in enumerate(names):
+            expected[name] = (loader, config[loader][mc], index == 1, variant.legacy_forge)
 
     if not expected:
         sys.exit("No configured targets")

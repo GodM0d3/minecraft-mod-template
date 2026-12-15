@@ -5,24 +5,19 @@ import json
 import os
 import re
 import tomllib
-from datetime import datetime, timezone, UTC
-from pathlib import Path
+from datetime import UTC, datetime
 
-ROOT = Path(__file__).resolve().parents[2]
+from mod_config import LOADERS, ROOT, read_config
+
 COMMON = (
     "gradle/wrapper/gradle-wrapper.properties",
     "gradle/common.gradle.kts",
     "settings.gradle.kts",
 )
-RESOURCES = {
-    "fabric": "{id}.ct",
-    "forge": "META-INF/forge.accesstransformer.cfg",
-    "neoforge": "META-INF/neoforge.accesstransformer.cfg",
-}
 
 
 def cache_keys(root):
-    config = tomllib.loads((root / "stonecutter.properties.toml").read_text("utf-8"))
+    config = read_config(root)
     catalog = tomllib.loads((root / "gradle/libs.versions.toml").read_text("utf-8"))
     common = {path: (root / path).read_text("utf-8") for path in COMMON}
     # Only track the Forge option. Gradle performance settings do not select Minecraft artifacts.
@@ -32,7 +27,8 @@ def cache_keys(root):
         properties,
         re.MULTILINE,
     )
-    for loader, resource in RESOURCES.items():
+    for loader, spec in LOADERS.items():
+        resource = spec.access_file
         features = config["features"]
         targets = config.get(loader, {})
         access = "class_tweaker" if loader == "fabric" else "access_transformer"

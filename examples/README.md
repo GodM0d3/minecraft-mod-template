@@ -1,5 +1,7 @@
 # Reference examples
 
+See [Gradle dependencies](dependencies.md) for loader-specific dependency declarations.
+
 Gradle ignores this directory. You can remove it from an initialized mod.
 To use an example, copy only the relevant code into `src/main`, adapt the
 package and class names, and enable its features in `stonecutter.properties.toml`.

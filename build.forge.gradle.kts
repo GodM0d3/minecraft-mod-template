@@ -16,7 +16,8 @@ apply(from = rootProject.file("gradle/common.gradle.kts"))
 val features = extra["features"] as Map<String, Boolean>
 fun enabledFeature(name: String) = features.getValue(name)
 val useMixins = enabledFeature("mixins")
-val useExtras = enabledFeature("mixinextras")
+val legacyForge = sc.current.parsed < "1.20.5"
+val legacyExtras = legacyForge && enabledFeature("mixinextras")
 val mixinConfig = if (useMixins) sc.properties["mod.mixin_config"] else ""
 
 minecraft {
@@ -42,9 +43,9 @@ minecraft {
             )
 
             // Modern Forge does not use the Renamer for Mixin registration.
-            if (useMixins && sc.current.parsed >= "1.20.5") {
+            if (useMixins && !legacyForge) {
                 args("--mixin.config=$mixinConfig")
-            } else if (useExtras) {
+            } else if (legacyExtras) {
                 args("--mixin.config", "mixinextras.init.mixins.json")
             }
         }
@@ -65,46 +66,7 @@ repositories {
 }
 
 
-// ============================================================
-// Dependency reference
-// ============================================================
-//
-// External Minecraft mods (Legacy, requires remapping):
-// implementation(renamer.dependency("group:artifact:version"))
-// compileOnly(renamer.dependency("group:artifact:version"))
-// runtimeOnly(renamer.dependency("group:artifact:version"))
-//
-// External Minecraft mods (Modern, no remapping):
-// implementation("group:artifact:version")
-// compileOnly("group:artifact:version")
-// runtimeOnly("group:artifact:version")
-//
-// Regular Java libraries:
-// implementation("group:artifact:version")     // Compile + Runtime
-// compileOnly("group:artifact:version")         // Compile only
-// runtimeOnly("group:artifact:version")         // Runtime only
-//
-// Embedded dependencies (Jar-in-Jar):
-// implementation("group:artifact:version")
-// "jarJar"("group:artifact:version")
-//
-// Legacy Forge automatically receives JarJar dependencies
-// through extraLibraries in the run configurations.
-//
-// Local JAR files (no automatic remapping):
-// implementation(files("path/to/mod.jar"))
-// implementation(files("path/to/library.jar"))
-//
-// Repository examples (Modern):
-// implementation("maven.modrinth:PROJECT:VERSION")
-// implementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
-//
-// Repository examples (Legacy):
-// implementation(renamer.dependency("maven.modrinth:PROJECT:VERSION"))
-// implementation(renamer.dependency("curse.maven:NAME-PROJECT_ID:FILE_ID"))
-//
-// Annotation processors:
-// annotationProcessor("group:artifact:version")
+// See examples/dependencies.md for dependency declarations.
 
 jarJar.register() {
     archiveClassifier = "all"
@@ -117,10 +79,10 @@ dependencies {
         )
     )
 
-    if (useMixins && sc.current.parsed < "1.20.5") {
+    if (useMixins && legacyForge) {
         annotationProcessor("org.spongepowered:mixin:0.8.7:processor")
     }
-    if (useExtras && sc.current.parsed < "1.20.5") {
+    if (legacyExtras) {
         // MixinExtras for legacy Forge
         val mixinExtrasVersion = sc.properties["deps.mixinextras"]
 
@@ -143,7 +105,7 @@ dependencies {
 }
 
 // Legacy Forge requires embedded libraries on the Minecraft classpath.
-if (useExtras && sc.current.parsed < "1.20.5") {
+if (legacyExtras) {
     val mixinExtrasRuntime = configurations.detachedConfiguration(
         dependencies.create(
             "io.github.llamalad7:mixinextras-common:${sc.properties["deps.mixinextras"]}"
@@ -160,7 +122,6 @@ tasks {
     processResources {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
-            "minecraft" to sc.properties["mod.mc_compat"],
             "loader" to "[${minimumLoader.substringBefore('.')},)",
             "forge" to "[$minimumLoader,)"
         )
@@ -227,7 +188,7 @@ tasks {
 }
 
 // Legacy Forge SRG remapping
-if (sc.current.parsed < "1.20.5") {
+if (legacyForge) {
     if (useMixins) renamer.enableMixinRefmaps {
         config(mixinConfig)
     }
@@ -252,7 +213,7 @@ if (sc.current.parsed < "1.20.5") {
 val collectArtifacts =
     extra["collectArtifacts"] as ConfigurableFileCollection
 
-if (sc.current.parsed < "1.20.5") {
+if (legacyForge) {
     val renamedJar = tasks.named("renameJar")
 
     collectArtifacts.from(renamedJar)
@@ -262,7 +223,3 @@ if (sc.current.parsed < "1.20.5") {
         tasks.named<Jar>("jarJar").flatMap { it.archiveFile }
     )
 }
-
-if (enabledFeature("sources_jar")) collectArtifacts.from(
-    tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
-)

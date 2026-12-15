@@ -55,6 +55,7 @@ extra["modMetadata"] = listOf(
     "sources",
     "issues"
 ).associateWith { requiredProperty("mod.$it") } + mapOf(
+    "minecraft" to requiredProperty("mod.mc_compat"),
     "mixin_config" to if (mixins) requiredProperty("mod.mixin_config") else ""
 )
 
@@ -106,6 +107,10 @@ tasks.withType<Jar>().matching {
 val collectArtifacts = project.files()
 
 extra["collectArtifacts"] = collectArtifacts
+// Fabric supplies its remapped sources via Loom.
+if (modLoader != "fabric" && flags.getValue("sources_jar")) {
+    collectArtifacts.from(tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile })
+}
 
 require(modVersion.matches(Regex("[A-Za-z0-9][A-Za-z0-9._+-]*"))) {
     "Invalid mod.version for the artifact directory: $modVersion"

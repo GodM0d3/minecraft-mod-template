@@ -6,23 +6,7 @@ runs:
     - name: Read JDKs from the Minecraft matrix
       id: jdks
       shell: bash
-      run: |
-        python3 - <<'PY'
-        import os
-        import tomllib
-
-        with open("stonecutter.properties.toml", "rb") as source:
-            config = tomllib.load(source)
-        build = config["build"]["java"]
-        versions = {config[mc]["java"]["version"]
-                    for loader in ("fabric", "forge", "neoforge")
-                    for mc in config.get(loader, {})}
-        if not versions or any(type(v) is not int or v < 17 for v in versions | {build}):
-            raise SystemExit("Expected integer JDK versions >= 17 for Gradle and Minecraft")
-        # setup-java makes the last JDK the default for Gradle.
-        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            print("versions<<END", *sorted(versions - {build}), build, "END", sep="\n", file=out)
-        PY
+      run: python3 .github/scripts/mod_config.py --java-versions
 
     - uses: actions/setup-java@v6
       with:

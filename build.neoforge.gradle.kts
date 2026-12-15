@@ -52,40 +52,7 @@ neoForge {
     }
 }
 
-// ============================================================
-// Dependency reference
-// ============================================================
-//
-// External Minecraft mods:
-// implementation("group:artifact:version")     // Compile + Runtime
-// compileOnly("group:artifact:version")         // Compile only
-// runtimeOnly("group:artifact:version")         // Runtime only
-//
-// Regular Java libraries:
-// implementation("group:artifact:version")     // Compile + Runtime
-// compileOnly("group:artifact:version")         // Compile only
-// runtimeOnly("group:artifact:version")         // Runtime only
-//
-// Additional runtime libraries (Minecraft <= 1.21.8):
-// add("additionalRuntimeClasspath", "group:artifact:version")
-//
-// Run-specific runtime libraries (Minecraft <= 1.21.8):
-// add("clientAdditionalRuntimeClasspath", "group:artifact:version")
-// add("serverAdditionalRuntimeClasspath", "group:artifact:version")
-//
-// Embedded dependencies (Jar-in-Jar):
-// implementation("group:artifact:version")
-// jarJar("group:artifact:version")
-// Local JAR files:
-// implementation(files("path/to/mod.jar"))
-// implementation(files("path/to/library.jar"))
-//
-// Repository examples:
-// implementation("maven.modrinth:PROJECT:VERSION")
-// implementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
-//
-// Annotation processors:
-// annotationProcessor("group:artifact:version")
+// See examples/dependencies.md for dependency declarations.
 
 dependencies {
 
@@ -95,7 +62,6 @@ tasks {
     processResources {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
-            "minecraft" to sc.properties["mod.mc_compat"],
             "neoforge" to "[$minimumLoader,)",
             "icon_property" to
                 if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
@@ -143,7 +109,4 @@ val collectArtifacts =
 
 collectArtifacts.from(
     tasks.named<Jar>("jar").flatMap { it.archiveFile }
-)
-if (enabledFeature("sources_jar")) collectArtifacts.from(
-    tasks.named<Jar>("sourcesJar").flatMap { it.archiveFile }
 )

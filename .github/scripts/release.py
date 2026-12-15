@@ -9,16 +9,18 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import uuid
+from functools import cache
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from mod_config import LOADERS, read_config, select
+
 ENV = os.environ
 OPTIONS = json.loads(ENV["RELEASE_OPTIONS"])
-CONFIG = tomllib.loads(Path("stonecutter.properties.toml").read_text("utf-8"))
+CONFIG = read_config()
 PUBLISH = CONFIG["publishing"]
 MOD = CONFIG["mod"]
 VERSION = MOD["version"]
@@ -30,7 +32,6 @@ DESTINATIONS = [
     if OPTIONS.get("publish_" + d)
 ]
 ROOT = Path(ENV["RUNNER_TEMP"]) / "release-jars"
-LOADERS = {"fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge"}
 TAG = "v" + VERSION
 REPO = ENV["GITHUB_REPOSITORY"]
 MAVEN = PUBLISH["maven"]["repository"]
@@ -48,6 +49,7 @@ def summary(line):
         print(line, file=out)
 
 
+@cache
 def changelog():
     text = Path("CHANGELOG.md").read_text("utf-8")
     entries = re.split(r"(?m)^##[ \t]+([^\n]+)$", text)
@@ -117,24 +119,15 @@ def validate():
     changelog()
 
 
+@cache
 def variants():
     result = []
-    for loader, label in LOADERS.items():
-        for mc in CONFIG.get(loader, {}):
-            if OPTIONS["loader"] not in ("all", loader) or OPTIONS["minecraft"].strip() not in ("all", mc):
-                continue
-            releases = CONFIG[mc]["mod"]["mc_releases"]
-            require(
-                isinstance(releases, list) and mc in releases,
-                f"Check mod.mc_releases for {mc}",
-            )
-            name = f"{loader}-{mc}"
-            stem = f"{MOD['id']}-{loader}-{VERSION}+{mc}"
-            api = loader == "fabric" and bool(CONFIG["features"]["fabric_api_modules"])
-            suffix = ""
-            if loader == "forge":
-                suffix = "-all-srg" if tuple(map(int, mc.split("."))) < (1, 20, 5) else "-all"
-            result.append((name, ROOT / (stem + suffix + ".jar"), label, releases, api))
+    for variant in select(CONFIG, OPTIONS["loader"], OPTIONS["minecraft"]):
+        mc = variant.minecraft
+        releases = CONFIG[mc]["mod"]["mc_releases"]
+        require(isinstance(releases, list) and mc in releases, f"Check mod.mc_releases for {mc}")
+        api = variant.loader == "fabric" and bool(CONFIG["features"]["fabric_api_modules"])
+        result.append((variant.name, ROOT / variant.jar_name, LOADERS[variant.loader].label, releases, api))
     require(result, "No configured variants match the selected loader and Minecraft version")
     return result
 
@@ -182,10 +175,20 @@ def curseforge_files():
         require(page["data"] and index < 10000, "Incomplete CurseForge inventory")
 
 
-def maven_base(name):
-    repo = "https://maven.pkg.github.com/" + REPO.lower() if MAVEN == "github" else MAVEN.rstrip("/")
+def maven_repository():
+    return "https://maven.pkg.github.com/" + REPO.lower() if MAVEN == "github" else MAVEN.rstrip("/")
+
+
+def maven_coordinates(name):
+    group = MOD["group"]
     artifact = f"{MOD['id']}-{name}"
-    return f"{repo}/{MOD['group'].replace('.', '/')}/{artifact}/{VERSION}/{artifact}-{VERSION}"
+    base = f"{maven_repository()}/{group.replace('.', '/')}/{artifact}/{VERSION}/{artifact}-{VERSION}"
+    return group, artifact, base
+
+
+def maven_headers(user, password):
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    return {"Authorization": "Basic " + token}
 
 
 def maven_inventory(items):
@@ -193,13 +196,10 @@ def maven_inventory(items):
     if MAVEN == "github":
         user, password = ENV["GITHUB_ACTOR"], ENV["GH_TOKEN"]
     require(bool(user) == bool(password), "Incomplete Maven read credentials")
-    headers = {}
-    if user:
-        token = base64.b64encode(f"{user}:{password}".encode()).decode()
-        headers["Authorization"] = "Basic " + token
+    headers = maven_headers(user, password) if user else {}
     result = {}
     for name, path, *_ in items:
-        base = maven_base(name)
+        _, _, base = maven_coordinates(name)
         jar = request(base + ".jar", headers, missing_ok=True)
         pom = request(base + ".pom", headers, missing_ok=True)
         require((jar is None) == (pom is None), f"Incomplete Maven artifact at {base}")
@@ -462,18 +462,11 @@ def curseforge(name, path, label, releases, api):
 
 
 def maven(name, path, *_):
-    group = MOD["group"]
-    artifact = f"{MOD['id']}-{name}"
-    repo = MAVEN.rstrip("/")
+    group, artifact, base = maven_coordinates(name)
     env = os.environ.copy()
     if MAVEN == "github":
-        repo = "https://maven.pkg.github.com/" + REPO.lower()
         env.update(MAVEN_USER=ENV["GITHUB_ACTOR"], MAVEN_PASSWORD=ENV["GH_TOKEN"])
-    auth = base64.b64encode(
-        f"{env['MAVEN_USER']}:{env['MAVEN_PASSWORD']}".encode()
-    ).decode()
-    base = maven_base(name)
-    headers = {"Authorization": "Basic " + auth}
+    headers = maven_headers(env["MAVEN_USER"], env["MAVEN_PASSWORD"])
     existing = request(base + ".jar", headers, missing_ok=True)
     if existing is not None:
         require(
@@ -498,7 +491,7 @@ def maven(name, path, *_):
                     str(settings),
                     "org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file",
                     "-DrepositoryId=release",
-                    f"-Durl={repo}",
+                    f"-Durl={maven_repository()}",
                     f"-Dfile={path}",
                     f"-DgroupId={group}",
                     f"-DartifactId={artifact}",

@@ -20,42 +20,7 @@ require(apiModules.distinct().size == apiModules.size && apiModules.all { it.mat
     "features.fabric_api_modules must contain unique Fabric module IDs: $apiModules"
 }
 
-// This can be used for publishing on Modrinth and Curseforge
-val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releases")
-    ?.asList().orEmpty().map { it.toString() }
-
-// ============================================================
-// Dependency reference
-// ============================================================
-//
-// External Minecraft mods:
-// modImplementation("group:artifact:version")  // Compile + Runtime
-// modCompileOnly("group:artifact:version")      // Compile only
-// modRuntimeOnly("group:artifact:version")      // Runtime only
-//
-// Regular Java libraries:
-// implementation("group:artifact:version")     // Compile + Runtime
-// compileOnly("group:artifact:version")         // Compile only
-// runtimeOnly("group:artifact:version")         // Runtime only
-//
-// Embedded dependencies (Jar-in-Jar):
-// include(modImplementation("group:artifact:version")) // Mod
-// include(implementation("group:artifact:version"))    // Library
-//
-// Local JAR files:
-// modImplementation(files("path/to/mod.jar"))
-// implementation(files("path/to/library.jar"))
-//
-// Repository examples:
-// modImplementation("maven.modrinth:PROJECT:VERSION")
-// modImplementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
-//
-// Fabric API:
-// Set features.fabric_api_modules in stonecutter.properties.toml.
-// modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
-//
-// Annotation processors:
-// annotationProcessor("group:artifact:version")
+// See examples/dependencies.md for dependency declarations.
 
 val moduleVersions = apiModules.associateWith {
     fabricApi.module(it, sc.properties["deps.fabric_api"])
@@ -95,7 +60,6 @@ tasks {
     processResources {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
-            "minecraft" to sc.properties["mod.mc_compat"],
             "loader" to minimumLoader
         )
         val omit = buildSet {
