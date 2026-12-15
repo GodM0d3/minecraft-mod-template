@@ -1,3 +1,7 @@
+import dev.eav.tomlkt.Toml
+import dev.eav.tomlkt.TomlLiteral
+import dev.eav.tomlkt.TomlTable
+
 pluginManagement {
     repositories {
         mavenCentral()
@@ -22,31 +26,35 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
+// Use Stonecutter's bundled TOML parser so Gradle sees the same targets as CI.
+val config = Toml.parseToTomlTable(settingsDir.resolve("stonecutter.properties.toml").readText())
+val loaderTables = listOf("fabric", "forge", "neoforge")
+    .filter { it in config }
+    .associateWith { config.getValue(it) as TomlTable }
+val minecraftVersions = config.keys.filter { it.matches(Regex("""\d+(\.\d+)+""")) }
+val modTargets = minecraftVersions.flatMap { mc ->
+    val loaders = loaderTables.filterValues { mc in it }.keys
+    require(loaders.isNotEmpty()) { "No loader configured for Minecraft $mc" }
+    loaders.map { loader -> mc to loader }
+}
+for ((loader, table) in loaderTables) {
+    for (mc in table.keys) {
+        require(mc in minecraftVersions) { "Missing Minecraft table [\"$mc\"] for $loader" }
+    }
+}
+val vcsTargets = modTargets.filter { (mc, loader) ->
+    val target = loaderTables.getValue(loader).getValue(mc) as TomlTable
+    (target["vcs"] as? TomlLiteral)?.content == "true"
+}
+require(vcsTargets.size == 1) { "Set vcs = true in exactly one loader table in stonecutter.properties.toml" }
+val vcsProject = vcsTargets.single().let { (mc, loader) -> "$mc-$loader" }
+
 stonecutter {
     create(rootProject) {
-        /**
-         * Creates version nodes for multiple loaders.
-         *
-         * This function will create subprojects named `versions/{project}-{loader}`.
-         * Each project has a logical [version], which should match the Minecraft version,
-         * whereas [project] is the arbitrary name part of the folder.
-         *
-         * Each project will also have a separate build script assigned depending on the loader,
-         * named `build.{loader}.gradle.kts`.
-         */
-        fun match(project: String, vararg loaders: String, version: String = project) {
-            for (loader in loaders) version("$project-$loader", version).buildscript("build.$loader.gradle.kts")
+        for ((mc, loader) in modTargets) {
+            version("$mc-$loader", mc).buildscript("build.$loader.gradle.kts")
         }
-
-        // See https://stonecutter.kikugie.dev/wiki/start/#choosing-minecraft-versions
-        match("1.20.1", "fabric", "forge")
-        match("1.21.1", "fabric", "neoforge")
-        match("1.21.11", "fabric", "neoforge")
-        match("26.2", "fabric", "neoforge")
-        match("26.3", "fabric", "forge", "neoforge")
-        match("26.4", "fabric", "forge", "neoforge")
-
-        vcsVersion = "26.3-fabric"
+        vcsVersion = vcsProject
     }
 }
 

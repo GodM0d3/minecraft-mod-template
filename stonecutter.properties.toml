@@ -57,6 +57,7 @@ enabled = false
 repository = ""
 
 # Each loader pin is both the compile dependency and the runtime minimum.
+# Gradle creates one target per loader table. Mark exactly one with vcs = true.
 # Minecraft 1.20.1
 
 ["1.20.1"]
@@ -131,6 +132,7 @@ java.version = 25
 mod.mc_releases = ["26.3"]
 
 [fabric."26.3"]
+vcs = true
 mod.mc_compat = "~26.3"
 deps.fabric_loader = "0.19.3"
 deps.fabric_api = "0.160.5+26.3"
