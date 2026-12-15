@@ -10,6 +10,7 @@ extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
+val minimumLoader = sc.properties["deps.forge_loader"]
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val features = extra["features"] as Map<String, Boolean>
@@ -112,7 +113,7 @@ jarJar.register() {
 dependencies {
     implementation(
         minecraft.dependency(
-            "net.minecraftforge:forge:${sc.current.version}-${sc.properties["deps.forge_loader"]}"
+            "net.minecraftforge:forge:${sc.current.version}-${minimumLoader}"
         )
     )
 
@@ -160,7 +161,8 @@ tasks {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
             "minecraft" to sc.properties["mod.mc_compat"],
-            "loader" to sc.properties["mod.loader_compat"]
+            "loader" to "[${minimumLoader.substringBefore('.')},)",
+            "forge" to "[$minimumLoader,)"
         )
 
         val showIcon = enabledFeature("icon")

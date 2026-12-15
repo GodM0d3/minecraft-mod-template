@@ -39,6 +39,27 @@ Run `./gradlew buildAndCollect` and then `python3 .github/scripts/validate-jars.
 with Python 3.11 or newer. The validator checks the assembled archives without
 starting Minecraft.
 
+## Loader minimums
+
+Edit one version in the matching target table in `stonecutter.properties.toml`.
+Gradle builds against that version and writes the same lower bound into the
+production JAR. For example, raising only `deps.neo_loader` under
+`[neoforge."1.21.1"]` to `"21.1.268"` also sets the NeoForge range to
+`[21.1.268,)`. The Minecraft range is configured independently.
+
+| Target | Setting | Generated requirement |
+| --- | --- | --- |
+| Fabric | `deps.fabric_loader` | Fabric Loader at least this version |
+| Fabric API | `deps.fabric_api` | Each selected module at least the version resolved by Loom |
+| Forge | `deps.forge_loader` | Forge at least this version, JavaFML at least its major version |
+| NeoForge | `deps.neo_loader` | NeoForge at least this version |
+
+With an empty module list no Fabric API dependency is added. A new API or
+library may itself require a newer loader. Check its requirements when changing
+features. Test the packaged JAR on both the declared minimum and a recent
+loader before publishing. The build and metadata checks alone cannot prove
+runtime compatibility.
+
 ## Dependency updates
 
 Dependabot checks on Mondays at 06:00 Europe/Berlin. It groups GitHub Actions

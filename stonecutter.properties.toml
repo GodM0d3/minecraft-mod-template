@@ -4,8 +4,6 @@ mod.name = "Template"
 mod.group = "com.example"
 mod.version = "0.1.0"
 
-deps.fabric_loader = "0.20.1"
-
 mod.description = "Example mod"
 mod.authors = "GodM0d3"
 mod.license = "CC0-1.0"
@@ -46,6 +44,7 @@ icon = true
 # Artifacts
 sources_jar = true
 
+# Each loader pin is both the compile dependency and the runtime minimum.
 # Minecraft 1.20.1
 
 ["1.20.1"]
@@ -55,30 +54,30 @@ mod.pack_format = 15
 
 [fabric."1.20.1"]
 mod.mc_compat = "1.20.1"
-deps.fabric_api = "0.92.2+1.20.1"
+deps.fabric_loader = "0.18.0"
+deps.fabric_api = "0.83.0+1.20.1"
 
 [forge."1.20.1"]
 mod.mc_compat = "[1.20.1]"
-mod.loader_compat = "[47,)"
-deps.forge_loader = "47.4.10"
+deps.forge_loader = "47.0.0"
 mixin.refmap = "main.refmap.json"
-deps.mixinextras = "0.5.5"
+deps.mixinextras = "0.2.0"
 
 # Minecraft 1.21.1
 
 ["1.21.1"]
 java.version = 21
-mod.mc_releases = ["1.21", "1.21.1"]
+mod.mc_releases = ["1.21.1"]
 
 [fabric."1.21.1"]
 # Mod compatibility range in fabric.mod.json/neoforge.mods.toml
-mod.mc_compat = ">=1.21 <=1.21.1"
-deps.fabric_api = "0.116.17+1.21.1"
+mod.mc_compat = "1.21.1"
+deps.fabric_loader = "0.18.0"
+deps.fabric_api = "0.102.0+1.21.1"
 
 [neoforge."1.21.1"]
-mod.mc_compat = "[1.21, 1.21.1]"
-mod.neo_compat = "[21.1.265,)"
-deps.neo_loader = "21.1.265"
+mod.mc_compat = "[1.21.1]"
+deps.neo_loader = "21.1.1"
 
 
 # Minecraft 1.21.11
@@ -89,12 +88,12 @@ mod.mc_releases = ["1.21.11"]
 
 [fabric."1.21.11"]
 mod.mc_compat = "1.21.11"
-deps.fabric_api = "0.141.6+1.21.11"
+deps.fabric_loader = "0.18.0"
+deps.fabric_api = "0.139.4+1.21.11"
 
 [neoforge."1.21.11"]
 mod.mc_compat = "[1.21.11]"
-mod.neo_compat = "[21.11.48,)"
-deps.neo_loader = "21.11.48"
+deps.neo_loader = "21.11.42"
 
 
 # Minecraft 26.2
@@ -105,12 +104,12 @@ mod.mc_releases = ["26.2"]
 
 [fabric."26.2"]
 mod.mc_compat = "~26.2"
-deps.fabric_api = "0.161.0+26.2"
+deps.fabric_loader = "0.18.4"
+deps.fabric_api = "0.152.1+26.2"
 
 [neoforge."26.2"]
 mod.mc_compat = "[26.2, 26.3)"
-mod.neo_compat = "[26.2.0.93,)"
-deps.neo_loader = "26.2.0.93"
+deps.neo_loader = "26.2.0.57"
 
 
 # Minecraft 26.3
@@ -121,18 +120,17 @@ mod.mc_releases = ["26.3"]
 
 [fabric."26.3"]
 mod.mc_compat = "~26.3"
-deps.fabric_api = "0.165.2+26.3"
+deps.fabric_loader = "0.19.3"
+deps.fabric_api = "0.160.5+26.3"
 
 [neoforge."26.3"]
 mod.mc_compat = "[26.3, 26.4)"
-mod.neo_compat = "[26.3.0.101,)"
-deps.neo_loader = "26.3.0.101"
+deps.neo_loader = "26.3.0.76"
 
 [forge."26.3"]
 mod.mc_compat = "[26.3]"
-mod.loader_compat = "[66,)"
 mod.pack_format = 121
-deps.forge_loader = "66.1.9"
+deps.forge_loader = "66.0.0"
 mixin.java = 21
 
 # Minecraft 26.4
@@ -143,16 +141,15 @@ mod.mc_releases = ["26.4"]
 
 [fabric."26.4"]
 mod.mc_compat = "~26.4"
-deps.fabric_api = "0.169.3+26.4"
+deps.fabric_loader = "0.20.0"
+deps.fabric_api = "0.169.2+26.4"
 
 [neoforge."26.4"]
 mod.mc_compat = "[26.4, 26.5)"
-mod.neo_compat = "[26.4.0.4-beta,)"
-deps.neo_loader = "26.4.0.4-beta"
+deps.neo_loader = "26.4.0.33-beta"
 
 [forge."26.4"]
 mod.mc_compat = "[26.4]"
-mod.loader_compat = "[67,)"
 mod.pack_format = 121
 deps.forge_loader = "67.0.0"
 mixin.java = 21

@@ -9,6 +9,7 @@ extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
+val minimumLoader = sc.properties["deps.neo_loader"]
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val features = extra["features"] as Map<String, Boolean>
@@ -17,7 +18,7 @@ fun enabledFeature(name: String) = features.getValue(name)
 
 
 neoForge {
-    version = sc.properties["deps.neo_loader"]
+    version = minimumLoader
 
     if (enabledFeature("access_transformer")) {
         accessTransformers.from(
@@ -95,7 +96,7 @@ tasks {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
             "minecraft" to sc.properties["mod.mc_compat"],
-            "neoforge" to sc.properties["mod.neo_compat"],
+            "neoforge" to "[$minimumLoader,)",
             "icon_property" to
                 if (sc.current.parsed >= "26.2") "iconFile" else "logoFile"
         )

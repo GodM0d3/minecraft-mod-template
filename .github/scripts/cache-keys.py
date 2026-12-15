@@ -41,10 +41,8 @@ def cache_keys(root):
             "targets": targets,
             "java": {version: config[version]["java"] for version in targets},
         }
-        # The global Fabric loader and Loom versions live outside the target tables.
         if loader == "fabric" and targets:
             inputs["modules"] = features["fabric_api_modules"]
-            inputs["loader"] = config["deps"]["fabric_loader"]
             inputs["loom"] = catalog["versions"]["loom"]
         elif loader in catalog["plugins"]:
             inputs["plugin"] = catalog["plugins"][loader]

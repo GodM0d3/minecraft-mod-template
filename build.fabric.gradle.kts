@@ -8,6 +8,7 @@ extra["getProperty"] = { key: String -> sc.properties.getOrNull(key) }
 extra["minecraftVersion"] = sc.current.version
 extra["modLoader"] = sc.current.project.substringAfter('-')
 
+val minimumLoader = sc.properties["deps.fabric_loader"]
 apply(from = rootProject.file("gradle/common.gradle.kts"))
 @Suppress("UNCHECKED_CAST")
 val features = extra["features"] as Map<String, Boolean>
@@ -56,28 +57,24 @@ val compatibleVersions: List<String> = sc.properties.rawOrNull("mod", "mc_releas
 // modImplementation("curse.maven:NAME-PROJECT_ID:FILE_ID")
 //
 // Fabric API:
-// fapi("fabric-module-name")
+// Set features.fabric_api_modules in stonecutter.properties.toml.
 // modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
 //
 // Annotation processors:
 // annotationProcessor("group:artifact:version")
 
-dependencies {
-    /**
-     * Fetches only the required Fabric API modules to not waste time downloading all of them for each version.
-     * @see <a href="https://github.com/FabricMC/fabric">List of Fabric API modules</a>
-     */
-    fun fapi(vararg modules: String) {
-        for (it in modules) modImplementation(fabricApi.module(it, sc.properties["deps.fabric_api"]))
-    }
+val moduleVersions = apiModules.associateWith {
+    fabricApi.module(it, sc.properties["deps.fabric_api"])
+}
 
+dependencies {
     minecraft("com.mojang:minecraft:${sc.current.version}")
     // Applies Mojang Mappings on obfuscated versions
     loomx.applyMojangMappings()
 
     // Use `mod{dependency type}` even on 26.1+ - loom-back-compat converts them
-    modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
-    fapi(*apiModules.toTypedArray())
+    modImplementation("net.fabricmc:fabric-loader:${minimumLoader}")
+    moduleVersions.values.forEach { modImplementation(it) }
 }
 
 loom {
@@ -105,7 +102,7 @@ tasks {
         @Suppress("UNCHECKED_CAST")
         val props = (project.extra["modMetadata"] as Map<String, String>) + mapOf(
             "minecraft" to sc.properties["mod.mc_compat"],
-            "loader" to sc.properties["deps.fabric_loader"]
+            "loader" to minimumLoader
         )
         val omit = buildSet {
             if (!enabledFeature("icon")) add("icon")
@@ -113,11 +110,13 @@ tasks {
             if (!enabledFeature("mixins")) add("mixins")
             if (!enabledFeature("class_tweaker")) add("accessWidener")
         }
-        val moduleFields = apiModules.joinToString("") { ",\n    \"$it\": \"*\"" }
+        val moduleFields = moduleVersions.entries.joinToString("") { (id, dependency) ->
+            ",\n    \"$id\": \">=${requireNotNull(dependency.version)}\""
+        }
         inputs.properties(props)
         val example = lifecycleExample
         inputs.property("lifecycleExample", example)
-        inputs.property("apiModules", apiModules)
+        inputs.property("moduleFields", moduleFields)
         filesMatching("fabric.mod.json") {
             expand(props)
             filter { line: String ->

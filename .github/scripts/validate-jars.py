@@ -55,9 +55,15 @@ def validate_mod(jar, names, loader, target, mod, features):
         for entry in main:
             name = entry if isinstance(entry, str) else entry["value"]
             require(name.split("::")[0].replace(".", "/") + ".class" in names, f"Missing entrypoint: {name}")
+        minimum = target["deps"]["fabric_loader"]
+        require(info["depends"].get("fabricloader") == f">={minimum}",
+                f"Expected Fabric Loader >= {minimum}")
         modules = set(features["fabric_api_modules"])
         declared = {k for k in info["depends"] if k.startswith("fabric-")}
         require(declared == modules, f"Expected Fabric API modules {sorted(modules)}, got {sorted(declared)}")
+        for module in modules:
+            require(re.fullmatch(r">=[0-9][^ ]*", info["depends"][module]),
+                    f"Missing minimum version for {module}")
         registered = info.get("mixins", [])
         icon = info.get("icon")
         minecraft = info["depends"]["minecraft"]
@@ -73,13 +79,18 @@ def validate_mod(jar, names, loader, target, mod, features):
         require(info["modId"] == mod["id"], "Wrong modId")
         deps = data["dependencies"][mod["id"]]
         minecraft = next((d["versionRange"] for d in deps if d["modId"] == "minecraft"), None)
+        minimum = target["deps"]["forge_loader" if loader == "forge" else "neo_loader"]
+        versions = [d["versionRange"] for d in deps if d["modId"] == loader]
+        require(versions == [f"[{minimum},)"], f"Expected {loader} >= {minimum}, got {versions}")
         if loader == "forge":
+            require(data["loaderVersion"] == f"[{minimum.split('.')[0]},)", "Wrong JavaFML range")
             manifest = Parser().parsestr(read("META-INF/MANIFEST.MF"))
             registered = manifest.get("MixinConfigs", "").split(",") if "MixinConfigs" in manifest else []
             require("pack" in json.loads(read("pack.mcmeta")), "Missing pack metadata")
-            extras = any(n.startswith("META-INF/jarjar/mixinextras-forge-") for n in names)
-            require(extras == (features["mixinextras"] and "mixinextras" in target["deps"]),
-                    "Unexpected or missing embedded MixinExtras")
+            extras = {n for n in names if n.startswith("META-INF/jarjar/mixinextras-forge-")}
+            version = target["deps"].get("mixinextras") if features["mixinextras"] else None
+            expected = {f"META-INF/jarjar/mixinextras-forge-{version}.jar"} if version else set()
+            require(extras == expected, f"Expected embedded MixinExtras {expected}, got {extras}")
         else:
             registered = [m["config"] for m in data.get("mixins", [])]
 
