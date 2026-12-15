@@ -59,7 +59,8 @@ jobs:
             21
             25
 
-      - uses: gradle/actions/setup-gradle@v6
+      - name: Setup Gradle and Minecraft caches
+        uses: ./.github/actions/setup-minecraft
 
       - name: Build and validate production JARs
         run: |

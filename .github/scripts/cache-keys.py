@@ -3,16 +3,16 @@
 import hashlib
 import json
 import os
+import re
 import tomllib
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMON = (
     "gradle/wrapper/gradle-wrapper.properties",
-    "gradle.properties",
     "gradle/common.gradle.kts",
     "settings.gradle.kts",
-    "stonecutter.gradle.kts",
 )
 RESOURCES = {
     "fabric": "template.ct",
@@ -25,6 +25,12 @@ def cache_keys(root):
     config = tomllib.loads((root / "stonecutter.properties.toml").read_text("utf-8"))
     catalog = tomllib.loads((root / "gradle/libs.versions.toml").read_text("utf-8"))
     common = {path: (root / path).read_text("utf-8") for path in COMMON}
+    # Only track the Forge option. Gradle performance settings do not select Minecraft artifacts.
+    properties = (root / "gradle.properties").read_text("utf-8")
+    merge_sources = re.findall(
+        r"^[ \t]*net\.minecraftforge\.gradle\.merge-source-sets(?:[ \t]*[=:]|[ \t]+)(.*)$",
+        properties, re.MULTILINE,
+    )
     for loader, resource in RESOURCES.items():
         features = config["features"]
         targets = config.get(loader, {})
@@ -46,12 +52,15 @@ def cache_keys(root):
             inputs["loom"] = catalog["versions"]["loom"]
         elif loader in catalog["plugins"]:
             inputs["plugin"] = catalog["plugins"][loader]
+        if loader == "forge":
+            inputs["merge_source_sets"] = merge_sources[-1].strip() if merge_sources else None
         payload = json.dumps(inputs, sort_keys=True).encode()
         yield f"{loader}={hashlib.sha256(payload).hexdigest()}"
 
 
 if __name__ == "__main__":
-    keys = "\n".join(cache_keys(ROOT))
+    month = datetime.now(timezone.utc).strftime("%Y-%m")
+    keys = "\n".join([f"month={month}", *cache_keys(ROOT)])
     print(keys)
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
