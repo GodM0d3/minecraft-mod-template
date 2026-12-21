@@ -5,4 +5,4 @@ loom = "1.19.7"
 loom = { id = "net.fabricmc.fabric-loom", version.ref = "loom" }
 loomRemap = { id = "net.fabricmc.fabric-loom-remap", version.ref = "loom" }
 forge = { id = "net.minecraftforge.gradle", version = "7.0.42" }
-neoforge = { id = "net.neoforged.moddev", version = "2.0.150" }
+neoforge = { id = "net.neoforged.moddev", version = "2.0.151" }
